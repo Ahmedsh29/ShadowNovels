@@ -354,7 +354,10 @@ internal fun ReadActivity2.setupReaderTtsObservers() {
             )
         }
 
-        viewModel.translationLoadingStatus.observe(this) { resource ->
+        // Null-filtering observe: translationLoadingStatus starts null, and a
+        // null reaching the when below throws under Kotlin 2.x (statement
+        // when over a sealed class throws on unmatched values).
+        observe(viewModel.translationLoadingStatus) { resource ->
             when (resource) {
                 is Resource.Failure -> {
                     if (resource.cause is java.util.concurrent.TimeoutException) {
