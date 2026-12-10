@@ -117,22 +117,9 @@ internal fun DownloadPagerContent(
     onImportEpubClick: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    // Skip placement animation for the recency reorder that lands when
-    // returning from the reader: animating heavy cards over the resume
-    // reload burst drops frames (measured ~9-16% janky). List changes
-    // while resumed (sort/search) still animate.
-    var skipPlacement by remember { mutableStateOf(false) }
-    val activity = context as? androidx.activity.ComponentActivity
-    DisposableEffect(activity) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) skipPlacement = true
-        }
-        activity?.lifecycle?.addObserver(observer)
-        onDispose { activity?.lifecycle?.removeObserver(observer) }
-    }
-    LaunchedEffect(list) {
-        if (skipPlacement) skipPlacement = false
-    }
+    // Placement animation always runs (maintainer preference); the resume
+    // burst contributors (original-size prefetches, per-card global pref
+    // subscriptions) are removed separately so the animation stays smooth.
     val placementSpring = spring<androidx.compose.ui.unit.IntOffset>(
         dampingRatio = Spring.DampingRatioNoBouncy,
         stiffness = Spring.StiffnessMedium
@@ -308,7 +295,7 @@ internal fun DownloadPagerContent(
                                     onResumeClick = onResumeClick,
                                     onRefreshClick = onRefreshClick,
                                     onDeleteClick = onDeleteClick,
-                                    modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
+                                    modifier = Modifier.animateItemPlacement(placementSpring)
                                 )
                             }
                             // An empty slot at the end of the shelf.
@@ -408,14 +395,14 @@ internal fun DownloadPagerContent(
                                     isNoiseEnabled = isNoiseEnabled,
                                     onClick = currentOnClick,
                                     onLongClick = currentOnLongClick,
-                                    modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
+                                    modifier = Modifier.animateItemPlacement(placementSpring)
                                 )
                             }
                             if (isDownloadsPage) {
                                 item(key = if (isBento3x3) "import_item_bento" else "import_item_normal", span = { GridItemSpan(1) }) {
                                     AddBookSlot(
                                         onClick = onImportEpubClick,
-                                        modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
+                                        modifier = Modifier.animateItemPlacement(placementSpring)
                                     )
                                 }
                             }
