@@ -81,12 +81,10 @@ class ShadowSyncWorker(
         val signature = "$percent:$chapterIndex:$href:$scrollChar"
         if (prefs.getString(ShadowSync.PREF_LAST_WORKER_SIG, null) == signature) return
 
-        val localReadAt = runCatching {
-            ctx.getKey<Long>(EPUB_CURRENT_POSITION_READ_AT, "$name/$chapterIndex")
-        }.getOrNull() ?: 0L
+        val localReadAt = ShadowSync.localReadAt(ctx, name, chapterIndex)
         val syncId = ShadowSync.syncIdForTitle(ctx, name)
         val remote = ShadowSync.fetchProgress(ctx, syncId)
-        if (remote != null && remoteIsNewer(remote.device, remote.updatedAt, localReadAt)) {
+        if (ShadowSync.shouldSkipPush(remote, localReadAt)) {
             Log.i(TAG, "remote position newer than local read for $name; skipping background push")
             return
         }
@@ -150,8 +148,7 @@ class ShadowSyncWorker(
 
         /** True when a remote record should block a background push of the local position. */
         fun remoteIsNewer(remoteDevice: String?, remoteUpdatedAt: Long, localReadAt: Long): Boolean =
-            !remoteDevice.isNullOrBlank() && remoteDevice != "phone" &&
-                localReadAt > 0L && remoteUpdatedAt > localReadAt
+            ShadowSync.isRemoteNewer(remoteDevice, remoteUpdatedAt, localReadAt)
 
         fun schedule(context: Context) {
             if (!ShadowSync.isEnabled(context)) return

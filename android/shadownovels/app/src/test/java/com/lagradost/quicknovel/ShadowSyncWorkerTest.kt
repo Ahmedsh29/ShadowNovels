@@ -26,9 +26,10 @@ class ShadowSyncWorkerTest {
     }
 
     @Test
-    fun `unknown local read time never blocks push`() {
-        // Without a local read timestamp we cannot prove the remote is newer;
-        // the reader's resume-time pull remains the authority in that case.
-        assertFalse(ShadowSyncWorker.remoteIsNewer("pc", remoteUpdatedAt = 200L, localReadAt = 0L))
+    fun `unknown local read time lets pc record win`() {
+        // No recorded local read: the remote record is the only evidence of
+        // progress, and an unstamped local position must not mint a fresh
+        // timestamp that beats it.
+        assertTrue(ShadowSyncWorker.remoteIsNewer("pc", remoteUpdatedAt = 200L, localReadAt = 0L))
     }
 }
