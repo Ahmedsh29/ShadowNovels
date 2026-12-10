@@ -2,12 +2,12 @@ apply plugin: 'com.android.test'
 apply plugin: 'kotlin-android'
 
 android {
-    namespace 'com.lagradost.quicknovel.benchmark'
-    compileSdkVersion 34
+    namespace = 'com.lagradost.quicknovel.benchmark'
+    compileSdkVersion 36
 
     defaultConfig {
         minSdkVersion 23
-        targetSdkVersion 34
+        targetSdkVersion 36
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -18,7 +18,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig = signingConfigs.debug
         }
     }
     

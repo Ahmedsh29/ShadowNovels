@@ -1,9 +1,10 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-kapt'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+apply plugin: 'com.google.devtools.ksp'
 
 android {
-    compileSdkVersion 34
+    compileSdkVersion 36
     
     dependenciesInfo {
         includeInApk = false
@@ -15,10 +16,6 @@ android {
         dataBinding = true
         buildConfig = true
         compose = true
-    }
-
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
     }
 
     defaultConfig {
@@ -62,10 +59,10 @@ android {
 
     splits {
         abi {
-            enable gradle.startParameter.taskNames.any { it.contains("Release") || it.contains("release") }
+            enable = gradle.startParameter.taskNames.any { it.contains("Release") || it.contains("release") }
             reset()
             include "armeabi-v7a", "arm64-v8a", "x86_64"
-            universalApk true
+            universalApk = true
         }
     }
 
@@ -73,7 +70,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.release
+            signingConfig = signingConfigs.release
         }
         debug {
             applicationIdSuffix ".debug"
@@ -81,13 +78,20 @@ android {
             versionNameSuffix '-DEBUG'
             debuggable true
             minifyEnabled false
-            shrinkResources false
+            shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
 
-    buildFeatures.buildConfig true
+    buildFeatures.buildConfig = true
+
+    lint {
+        // Pre-existing issues (248 errors at baseline creation, 2026-12-10) are
+        // recorded so new lint regressions fail the build; paying down the
+        // legacy debt is separate work, not part of the SDK 36 units.
+        baseline = file("lint-baseline.xml")
+    }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -101,7 +105,7 @@ android {
             "plugin:androidx.compose.compiler.plugins.kotlin:stabilityConfigurationPath=" + project.rootDir.absolutePath + "/compose_compiler_config.conf"
         ]
     }
-    namespace 'com.lagradost.quicknovel'
+    namespace = 'com.lagradost.quicknovel'
 
 
 
@@ -153,16 +157,16 @@ dependencies {
     implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
 
     // Room Database for Updates Feed
-    def room_version = "2.6.1"
+    def room_version = "2.7.2"
     implementation "androidx.room:room-runtime:$room_version"
-    kapt "androidx.room:room-compiler:$room_version"
+    ksp "androidx.room:room-compiler:$room_version"
     implementation "androidx.room:room-ktx:$room_version"
     implementation 'com.google.android.flexbox:flexbox:3.0.0'
     implementation "androidx.dynamicanimation:dynamicanimation:1.0.0"
     implementation 'androidx.palette:palette-ktx:1.0.0'
 
     // Jetpack Compose
-    def composeBom = platform('androidx.compose:compose-bom:2024.04.01')
+    def composeBom = platform('androidx.compose:compose-bom:2025.01.01')
     implementation composeBom
     androidTestImplementation composeBom
     implementation 'androidx.compose.ui:ui'
