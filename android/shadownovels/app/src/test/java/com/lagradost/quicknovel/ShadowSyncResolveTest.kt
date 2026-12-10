@@ -94,8 +94,21 @@ class ShadowSyncResolveTest {
         assertEquals(12, resolve(href = "Text/0011_Chapter_11.xhtml", percent = 0.0099, local = 14))
     }
 
-    @Test fun `already at resolved chapter is a no-op`() {
-        assertNull(resolve(href = "Text/0013_Chapter_13.xhtml", percent = 0.5, local = 14))
+    @Test fun `newer record for current chapter resolves to current chapter`() {
+        // Same chapter but newer remote: resolving to the current index lets
+        // the caller apply the remote exact line within the chapter.
+        assertEquals(14, resolve(href = "Text/0013_Chapter_13.xhtml", percent = 0.5, local = 14))
+    }
+
+    @Test fun `older record for current chapter is a no-op`() {
+        assertNull(
+            resolve(
+                href = "Text/0013_Chapter_13.xhtml",
+                remoteAt = 500L,
+                localReadAt = 1_000L,
+                local = 14,
+            )
+        )
     }
 
     @Test fun `stale record older than local read is ignored`() {

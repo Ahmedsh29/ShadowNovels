@@ -163,12 +163,14 @@ internal fun ReadActivityViewModel.changeIndex(scrollIndex: ScrollIndex, alsoTit
 }
 
 
-internal fun ReadActivityViewModel.setScrollKeys(scrollIndex: ScrollIndex) {
-    setKey(
-        EPUB_CURRENT_POSITION_READ_AT,
-        "${book.title()}/${scrollIndex.index}",
-        System.currentTimeMillis()
-    )
+internal fun ReadActivityViewModel.setScrollKeys(scrollIndex: ScrollIndex, stampReadAt: Boolean = true) {
+    if (stampReadAt) {
+        setKey(
+            EPUB_CURRENT_POSITION_READ_AT,
+            "${book.title()}/${scrollIndex.index}",
+            System.currentTimeMillis()
+        )
+    }
 
     setKey(
         EPUB_CURRENT_POSITION_SCROLL_CHAR,

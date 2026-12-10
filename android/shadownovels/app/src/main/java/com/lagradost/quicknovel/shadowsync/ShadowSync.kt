@@ -23,6 +23,8 @@ import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.lagradost.quicknovel.DataStore.getKey
+import com.lagradost.quicknovel.EPUB_CURRENT_POSITION_READ_AT
 import com.lagradost.quicknovel.getFilenameIMG
 import java.net.HttpURLConnection
 import java.net.URL
@@ -542,7 +544,7 @@ object ShadowSync {
         val remoteIdx = hrefIdx
             ?: kotlin.math.floor(percent.coerceIn(0.0, 1.0) * totalChapters.toDouble()).toInt()
                 .coerceIn(0, totalChapters - 1)
-        if (remoteIdx == localIndex) return null
+        if (remoteIdx == localIndex && remoteUpdatedAt <= localReadAt) return null
         if (remoteUpdatedAt <= localReadAt) return null
         if (remoteUpdatedAt <= nowMs - 7L * 24 * 60 * 60 * 1000) return null
         val localUnset = localIndex == Int.MIN_VALUE || localIndex <= 0
@@ -550,6 +552,31 @@ object ShadowSync {
         val shouldApply = hrefIdx != null || localUnset || percent > localPct + 0.01
         return if (shouldApply) remoteIdx else null
     }
+
+    /**
+     * True when a remote record is genuinely newer than the last local read:
+     * another device's record with a read timestamp after ours. No recorded
+     * local read (0) loses to any remote record: without a stamp there is no
+     * evidence the local position was ever read.
+     */
+    fun isRemoteNewer(remoteDevice: String?, remoteUpdatedAt: Long, localReadAt: Long): Boolean =
+        !remoteDevice.isNullOrBlank() && remoteDevice != "phone" &&
+            remoteUpdatedAt > localReadAt
+
+    /**
+     * True when pushing the local position would overwrite a genuinely newer
+     * remote Progress record. Single shared decision for both push paths
+     * (background worker and reader); the resume-time pull remains the
+     * authority that adopts the remote position.
+     */
+    fun shouldSkipPush(remote: Progress?, localReadAt: Long): Boolean =
+        remote != null && isRemoteNewer(remote.device, remote.updatedAt, localReadAt)
+
+    /** Last local read timestamp for a chapter, or 0 when never recorded. */
+    fun localReadAt(context: Context, name: String, chapterIndex: Int): Long =
+        runCatching {
+            context.getKey<Long>(EPUB_CURRENT_POSITION_READ_AT, "$name/$chapterIndex")
+        }.getOrNull() ?: 0L
 
     /** Fetch-only progress read: no prefs side effects (background worker use). */
     suspend fun fetchProgress(context: Context, bookId: String): Progress? = withContext(Dispatchers.IO) {

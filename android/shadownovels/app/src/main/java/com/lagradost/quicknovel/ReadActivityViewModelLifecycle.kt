@@ -124,7 +124,7 @@ import com.lagradost.quicknovel.ui.reader.reduce
 
 
 internal fun ReadActivityViewModel.leftApp() {
-    lastChangeIndex?.let { setScrollKeys(it) }
+    lastChangeIndex?.let { setScrollKeys(it, stampReadAt = false) }
     isInApp = false
     leftAppAt = desiredIndex
 }

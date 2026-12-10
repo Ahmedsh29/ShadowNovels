@@ -169,7 +169,7 @@ import com.lagradost.quicknovel.ui.reader.reduce
         }
 
 internal fun ReadActivityViewModel.cleanupOnCleared(superCall: () -> Unit) {
-        lastChangeIndex?.let { setScrollKeys(it) }
+        lastChangeIndex?.let { setScrollKeys(it, stampReadAt = false) }
         ttsSession.release()
         stopTranslation()
         mlTranslator?.close()

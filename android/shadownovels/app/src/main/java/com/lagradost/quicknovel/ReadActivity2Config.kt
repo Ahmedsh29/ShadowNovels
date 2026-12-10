@@ -54,6 +54,7 @@ import com.google.android.material.slider.Slider
 import com.jaredrummler.android.colorpicker.ColorPickerDialog
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener
 import com.lagradost.quicknovel.CommonActivity.showToast
+import android.util.Log
 import com.lagradost.quicknovel.DataStore.getKey
 import com.lagradost.quicknovel.DataStore.setKey
 import com.lagradost.quicknovel.TTSNotifications.TTS_NOTIFICATION_ID
@@ -182,14 +183,21 @@ internal fun ReadActivity2.pushShadowProgress(force: Boolean = false) {
     ShadowSync.recordContinue(ctx, name, percent, idx.index, chapterHref = chapterHref)
     val pushKey = "${ShadowSync.bookId(name)}:${idx.index}:${idx.char}"
     if (!force && pushKey == lastShadowPushKey) return
-    lastShadowPushKey = pushKey
     lifecycleScope.launch {
+        val syncId = ShadowSync.syncIdForTitle(ctx, name)
+        val localReadAt = ShadowSync.localReadAt(ctx, name, idx.index)
+        val remote = ShadowSync.fetchProgress(ctx, syncId)
+        if (ShadowSync.shouldSkipPush(remote, localReadAt)) {
+            Log.i("ShadowSync", "reader push skipped: PC record newer for $name")
+            return@launch
+        }
+        lastShadowPushKey = pushKey
         val chapterLen = viewModel.chapterCharLength(idx.index)
         val intra = if (chapterLen != null && chapterLen > 0) {
             idx.char.toDouble() / chapterLen.toDouble()
         } else null
         val rec = ShadowSync.Progress(
-            id = ShadowSync.syncIdForTitle(ctx, name),
+            id = syncId,
             name = name,
             percent = percent,
             chapterHref = chapterHref,
