@@ -95,7 +95,7 @@ internal fun LazyListScope.subSettingsSyncItems(
                 else -> "Failed · $lastMsg" + (timeText?.let { " · $it" } ?: "")
             },
             iconRes = R.drawable.ic_shadow_mark_24,
-            onClick = {}
+            onClick = { onPreferenceClick("shadow_sync_now") }
         )
     }
 }

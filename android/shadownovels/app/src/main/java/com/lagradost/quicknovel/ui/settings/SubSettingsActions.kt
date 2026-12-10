@@ -101,6 +101,20 @@ internal fun SubSettingsFragment.triggerPreferenceClick(key: String) {
                 .addOnFailureListener { e -> showToast(e.message ?: "Could not scan QR code") }
         }
 
+        "shadow_sync_now" -> {
+            val ctx = context ?: return
+            when {
+                !com.lagradost.quicknovel.shadowsync.ShadowSync.isEnabled(ctx) ->
+                    showToast("Turn on PC sync first")
+                com.lagradost.quicknovel.shadowsync.ShadowSync.pcUrl(ctx).isBlank() ->
+                    showToast("Set the PC companion URL first")
+                else -> {
+                    com.lagradost.quicknovel.shadowsync.ShadowSyncWorker.enqueueReconnectSync(ctx)
+                    showToast("Syncing with PC…")
+                }
+            }
+        }
+
         "shadow_sync_test" -> {
             val ctx = context ?: return
             showToast("Testing PC connection…")
