@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShadowNovels</title>
+  <style>
+    :root {
+      --bg:#12100D; --bg2:#0E0D0B; --panel:#181512; --panel2:#141210; --text:#EFE6D5; --muted:#A89E8E;
+      --line:#332D27; --line2:#2A2520; --accent:#E2552B; --accent-soft:#3A1E16; --paper:#EFE6D5; --ink:#1A1612;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin:0; height:100%; background:var(--bg); color:var(--text); }
+    body { font:15px/1.5 "Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif; display:flex; overflow:hidden; }
+    button { font:600 12px/1 ui-monospace,"SFMono-Regular",Menlo,monospace; color:var(--text); background:transparent; border:1px solid var(--line); padding:9px 12px; border-radius:4px; cursor:pointer; transition:background .15s ease, border-color .15s ease, transform .1s ease; }
+    button:hover { background:#211D19; border-color:#6A5A4A; }
+    button:active { transform:translateY(1px); }
+    button.primary { background:var(--accent); color:#1A100B; border-color:var(--accent); }
+    button.primary:hover { background:#EB6640; border-color:#EB6640; }
+    #side { width:320px; min-width:280px; border-right:1px solid var(--line); background:var(--panel2); display:flex; flex-direction:column; transition:margin-left .2s ease; }
+    #brand { padding:20px 18px 14px; border-bottom:1px solid var(--line); }
+    #brand .kicker { font:600 11px/1.2 ui-monospace,"SFMono-Regular",Menlo,monospace; letter-spacing:.22em; color:var(--accent); text-transform:uppercase; }
+    #brand h1 { margin:8px 0 0; font:700 30px/1 "Iowan Old Style","Palatino Linotype",Georgia,serif; letter-spacing:-.02em; }
+    #side .meta { padding:10px 18px; color:var(--muted); font:11px/1.4 ui-monospace,"SFMono-Regular",Menlo,monospace; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:10px; }
+    #books { list-style:none; margin:0; padding:8px; overflow:auto; flex:1; }
+    #books li { padding:12px 12px; border:1px solid transparent; border-radius:4px; cursor:pointer; margin-bottom:4px; transition:background .15s ease, border-color .15s ease; }
+    #books li:hover { background:#1E1A16; border-color:var(--line); }
+    #books li.active { background:#211A16; border-color:#5A3428; box-shadow:inset 3px 0 0 var(--accent); }
+    #books .name { display:block; font-size:14px; line-height:1.35; color:var(--text); }
+    #books .prog { display:block; color:var(--muted); font:11px/1.4 ui-monospace,"SFMono-Regular",Menlo,monospace; margin-top:5px; }
+    #books .bar { margin-top:8px; height:2px; background:#2A2520; border-radius:2px; overflow:hidden; }
+    #books .bar > span { display:block; height:100%; background:var(--accent); width:0%; transition:width .25s ease; }
+    #main { flex:1; min-width:0; display:flex; flex-direction:column; background:var(--bg); }
+    #toolbar { display:flex; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel2); min-height:56px; }
+    #toolbar .title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font:12px/1.4 ui-monospace,"SFMono-Regular",Menlo,monospace; }
+    #progress-wrap { height:3px; background:#1D1916; border-bottom:1px solid #1A1714; }
+    #progress-bar { height:100%; width:0%; background:linear-gradient(90deg, #B84520, #E2552B); transition:width .2s ease; }
+    #viewer-wrap { flex:1; min-height:0; position:relative; background:#0E0D0B; }
+    #viewer { position:absolute; inset:0; opacity:1; transition:opacity .18s ease; }
+    #viewer.loading { opacity:.35; }
+    #status { padding:8px 14px; font:11px/1.4 ui-monospace,"SFMono-Regular",Menlo,monospace; color:var(--muted); border-top:1px solid var(--line); background:var(--panel2); display:flex; justify-content:space-between; gap:12px; }
+    #empty { max-width:560px; margin:10vh auto; color:var(--muted); padding:40px 24px; text-align:center; }
+    #empty .mark { font:700 42px/1 "Iowan Old Style","Palatino Linotype",Georgia,serif; color:var(--text); margin-bottom:14px; }
+    #empty .rule { width:72px; height:3px; background:var(--accent); margin:18px auto; }
+    #empty p { margin:0 0 10px; font-size:15px; line-height:1.75; }
+    code { color:var(--text); background:#1E1B18; padding:1px 5px; border-radius:3px; font-size:.92em; }
+    .pill { color:#D7CABB; }
+    @media (max-width: 900px) {
+      #side { width:280px; min-width:220px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="side">
+    <div id="brand">
+      <div class="kicker">Private shelf</div>
+      <h1>ShadowNovels</h1>
+    </div>
+    <div class="meta"><span id="libmeta">Library: loading…</span><span id="syncstate" class="pill"></span></div>
+    <ul id="books"></ul>
+  </div>
+  <div id="main">
+    <div id="toolbar">
+      <button id="prev">← Prev</button>
+      <button id="next" class="primary">Next →</button>
+      <button id="sync">Sync</button>
+      <div class="title" id="title">No book open</div>
+      <div class="pill" id="pct">0%</div>
+    </div>
+    <div id="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="viewer-wrap">
+      <div id="viewer"><div id="empty"><div class="mark">ShadowNovels</div><div class="rule"></div><p>Pick an EPUB from the shelf.</p><p>Put <code>.epub</code> files in <code>~/Books/Novels</code>. Reading position syncs automatically with the phone over LAN.</p></div></div>
+    </div>
+    <div id="status"><span id="statusMsg">Ready.</span><span id="statusRight"></span></div>
+  </div>
+  <script src="/vendor/jszip.min.js"></script>
+  <script src="/vendor/epub.min.js"></script>
+  <script>
+    const state = { books: [], progress: {books:{}}, current: null, rendition: null, book: null, saveTimer: null, lastLocalNavAt: 0, lastAppliedRemoteAt: 0, locationsReady: false };
+    const $ = (id) => document.getElementById(id);
+    const status = (msg) => { $('statusMsg').textContent = msg; };
+
+    async function api(path, opts) {
+      const r = await fetch(path, { headers: {'Content-Type':'application/json'}, ...opts });
+      if (!r.ok) throw new Error(await r.text());
+      return r.json();
+    }
+
+    function pctValue(rec) {
+      if (!rec || typeof rec.percent !== 'number') return 0;
+      return Math.max(0, Math.min(100, Math.round(rec.percent * 100)));
+    }
+
+    function pctLabel(rec) {
+      if (!rec) return 'not started';
+      const pct = pctValue(rec) + '%';
+      const when = rec.updatedAt ? new Date(rec.updatedAt).toLocaleString() : null;
+      const dev = rec.device && rec.device !== 'pc' ? rec.device : null;
+      return [pct, dev, when].filter(Boolean).join(' · ');
+    }
+
+    function setProgressUI(rec) {
+      const p = pctValue(rec);
+      $('pct').textContent = p + '%';
+      $('progress-bar').style.width = p + '%';
+    }
+
+    function renderList() {
+      const ul = $('books');
+      ul.innerHTML = '';
+      $('libmeta').textContent = `Library · ${state.books.length} EPUB${state.books.length === 1 ? '' : 's'}`;
+      for (const b of state.books) {
+        const li = document.createElement('li');
+        if (state.current && state.current.name === b.name) li.className = 'active';
+        const name = document.createElement('span'); name.className = 'name'; name.textContent = b.name.replace(/\.epub$/i,'');
+        const rec = state.progress.books[b.id];
+        const prog = document.createElement('span'); prog.className = 'prog';
+        prog.textContent = pctLabel(rec);
+        const bar = document.createElement('div'); bar.className = 'bar';
+        const fill = document.createElement('span'); fill.style.width = pctValue(rec) + '%';
+        bar.appendChild(fill);
+        li.append(name, prog, bar);
+        li.onclick = () => openBook(b);
+        ul.appendChild(li);
+      }
+    }
+
+    async function loadLibrary() {
+      const data = await api('/api/books');
+      state.books = data.books || [];
+      state.progress = data.progress || {books:{}};
+      renderList();
+      if (state.current) {
+        const rec = state.progress.books[state.current.id];
+        if (rec) setProgressUI(rec);
+      }
+    }
+
+    async function saveProgress(rec) {
+      state.progress.books[rec.id] = rec;
+      renderList();
+      setProgressUI(rec);
+      await api('/api/progress', {method:'POST', body: JSON.stringify({book: rec})});
+      $('syncstate').textContent = 'saved';
+      setTimeout(() => { if ($('syncstate').textContent === 'saved') $('syncstate').textContent = ''; }, 1500);
+    }
+
+    function scheduleSave(rec) {
+      clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(() => saveProgress(rec).catch(e => status('Save failed: '+e.message)), 500);
+    }
+
+    function makeRecord(b, loc) {
+      const cfi = loc && loc.start ? loc.start.cfi : null;
+      let percent = 0;
+      if (state.book && state.book.locations && state.book.locations.total && loc && loc.start) {
+        percent = loc.start.location / state.book.locations.total;
+      } else if (loc && loc.start && typeof loc.start.percentage === 'number') {
+        percent = loc.start.percentage;
+      } else {
+        const existing = state.progress.books[b.id];
+        if (existing && typeof existing.percent === 'number') percent = existing.percent;
+      }
+      return { id: b.id, name: b.name, cfi, percent: Number(percent) || 0, chapterHref: loc?.start?.href || null, updatedAt: Date.now(), device: 'pc' };
+    }
+
+    async function displayRec(rec) {
+      if (!state.rendition || !state.book) return false;
+      const fromPhone = rec.device && rec.device !== 'pc';
+      // If position came from phone, percent is the authoritative cross-device field.
+      if (fromPhone && typeof rec.percent === 'number' && rec.percent > 0 && state.book.locations && state.book.locations.total) {
+        const cfi = state.book.locations.cfiFromPercentage(rec.percent);
+        if (cfi) { try { await state.rendition.display(cfi); return true; } catch (e) {} }
+      }
+      if (rec.cfi) {
+        try { await state.rendition.display(rec.cfi); return true; } catch (e) { /* fall through */ }
+      }
+      if (typeof rec.percent === 'number' && rec.percent > 0 && state.book.locations && state.book.locations.total) {
+        const cfi = state.book.locations.cfiFromPercentage(rec.percent);
+        if (cfi) { try { await state.rendition.display(cfi); return true; } catch (e) {} }
+      }
+      return false;
+    }
+    async function openBook(b, opts={}) {
+      const same = state.current && state.current.name === b.name;
+      state.current = b;
+      renderList();
+      $('title').textContent = b.name.replace(/\.epub$/i,'');
+      if (same && !opts.force) return;
+      $('viewer').classList.add('loading');
+      if (state.book) { try { state.book.destroy(); } catch(e) {} }
+      $('viewer').innerHTML = '';
+      state.locationsReady = false;
+      status('Loading…');
+      const book = ePub('/api/book?name=' + encodeURIComponent(b.name));
+      const rendition = book.renderTo('viewer', { width: '100%', height: '100%', spread: 'none', flow: 'scrolled-doc', allowScriptedContent: false });
+      state.book = book; state.rendition = rendition;
+      rendition.themes.default({
+        body: { background: '#EFE6D5', color: '#1A1612', padding: '28px 56px !important', 'line-height': '1.75', 'font-size': '19px', 'font-family': '"Iowan Old Style","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif', 'max-width': '860px', 'margin': '0 auto' },
+        p: { 'margin-bottom': '1em' },
+        a: { color: '#B84520' },
+        img: { 'max-width': '100%', 'height': 'auto' }
+      });
+
+      const rec = state.progress.books[b.id] || {};
+      setProgressUI(rec);
+
+      try {
+        await book.ready;
+        const fromPhone = rec.device && rec.device !== 'pc';
+        let displayed = false;
+        if (rec.cfi && !fromPhone) {
+          try { await rendition.display(rec.cfi); displayed = true; } catch (e) { displayed = false; }
+        }
+        if (!displayed) {
+          await rendition.display();
+        }
+        // If the latest position came from phone, wait for locations then jump by percent.
+        state._pendingPhonePercent = (fromPhone && typeof rec.percent === 'number' && rec.percent > 0) ? rec.percent : null;
+      } catch (e) {
+        status('Could not open book: ' + e.message);
+        $('viewer').classList.remove('loading');
+        return;
+      }
+
+      rendition.on('relocated', (loc) => {
+        const rec = makeRecord(b, loc);
+        state.progress.books[b.id] = rec;
+        setProgressUI(rec);
+        // Don't overwrite a pending phone position before we've applied it.
+        if (state._pendingPhonePercent != null) {
+          status(`Syncing to phone position…`);
+          return;
+        }
+        state.lastLocalNavAt = Date.now();
+        status(`Reading · ${pctValue(rec)}%`);
+        scheduleSave(rec);
+      });
+
+      rendition.on('rendered', () => {
+        $('viewer').classList.remove('loading');
+      });
+
+      // generate locations for percentage (async, best-effort)
+      book.ready.then(() => book.locations.generate(160)).then(async () => {
+        state.locationsReady = true;
+        const rec = state.progress.books[b.id] || {};
+        const fromPhone = (rec.device && rec.device !== 'pc') || state._pendingPhonePercent != null;
+        const targetPct = (state._pendingPhonePercent != null) ? state._pendingPhonePercent : rec.percent;
+        // If we had no CFI but have a percent, or the latest came from phone, jump by percent.
+        if ((fromPhone || !rec.cfi) && typeof targetPct === 'number' && targetPct > 0) {
+          const cfi = book.locations.cfiFromPercentage(targetPct);
+          if (cfi) {
+            try {
+              await rendition.display(cfi);
+              state._pendingPhonePercent = null;
+              status(`Synced to phone position · ${Math.round(targetPct*100)}%`);
+            } catch (e) { state._pendingPhonePercent = null; }
+          } else {
+            state._pendingPhonePercent = null;
+          }
+        } else {
+          // refresh percent from current location
+          const current = rendition.currentLocation();
+          if (current && current.start) {
+            const r = makeRecord(b, current);
+            scheduleSave(r);
+          }
+          state._pendingPhonePercent = null;
+        }
+      }).catch(() => {});
+
+      status('Opened. Position syncs automatically.');
+    }
+
+    async function syncNow(manual=false) {
+      try {
+        $('syncstate').textContent = manual ? 'syncing…' : 'checking…';
+        const before = JSON.stringify(state.progress.books);
+        await loadLibrary();
+        const after = JSON.stringify(state.progress.books);
+        $('syncstate').textContent = '';
+        if (state.current) {
+          const rec = state.progress.books[state.current.id];
+          if (rec) {
+            setProgressUI(rec);
+            const remoteNewer = rec.updatedAt && rec.updatedAt > (state.lastLocalNavAt || 0) && rec.device && rec.device !== 'pc';
+            const idle = Date.now() - (state.lastLocalNavAt || 0) > 3000;
+            if (remoteNewer && idle && rec.updatedAt !== state.lastAppliedRemoteAt) {
+              const ok = await displayRec(rec);
+              if (ok) {
+                state.lastAppliedRemoteAt = rec.updatedAt;
+                status(`Synced to phone position · ${pctValue(rec)}%`);
+              } else if (state.locationsReady && typeof rec.percent === 'number' && rec.percent > 0) {
+                const cfi = state.book.locations.cfiFromPercentage(rec.percent);
+                if (cfi) { await state.rendition.display(cfi); state.lastAppliedRemoteAt = rec.updatedAt; status(`Synced to phone position · ${pctValue(rec)}%`); }
+              }
+            } else if (manual) {
+              status(after !== before ? 'Synced.' : 'Already up to date.');
+            }
+          }
+        } else if (manual) {
+          status('Synced.');
+        }
+      } catch (e) {
+        $('syncstate').textContent = '';
+        if (manual) status('Sync failed: ' + e.message);
+      }
+    }
+
+    $('prev').onclick = () => { if (state.rendition) { state.lastLocalNavAt = Date.now(); state.rendition.prev(); } };
+    $('next').onclick = () => { if (state.rendition) { state.lastLocalNavAt = Date.now(); state.rendition.next(); } };
+    $('sync').onclick = () => syncNow(true);
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); state.rendition && (state.lastLocalNavAt=Date.now(), state.rendition.prev()); }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); state.rendition && (state.lastLocalNavAt=Date.now(), state.rendition.next()); }
+    });
+
+    loadLibrary().then(() => {
+      // Auto-open the most recently read book
+      const entries = Object.values(state.progress.books || {});
+      entries.sort((a,b) => (b.updatedAt||0)-(a.updatedAt||0));
+      const last = entries[0];
+      if (last) {
+        const b = state.books.find(x => x.id === last.id || x.name === last.name);
+        if (b) openBook(b);
+      } else if (state.books.length === 1) {
+        openBook(state.books[0]);
+      }
+    }).catch(e => status('Failed to load library: ' + e.message));
+
+    // Auto-sync when a book is open; slower interval to avoid noisy polling.
+    setInterval(() => { if (state.current && !document.hidden) syncNow(false); }, 10000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && state.current) syncNow(false); });
+    window.addEventListener('focus', () => { if (state.current) syncNow(false); });
+  </script>
+</body>
+</html>

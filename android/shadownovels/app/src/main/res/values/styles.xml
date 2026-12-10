@@ -1,0 +1,475 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Opt out of edgeToEdge enforcement in >= Android 15 -->
+
+        <item name="android:windowBackground">@color/pressInk</item>
+        <item name="android:navigationBarColor">?attr/primaryBlackBackground</item>
+        <item name="android:colorEdgeEffect">?attr/textColor</item>
+
+        <!--<item name="android:navigationBarColor">?attr/primaryBlackBackground</item>-->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="alertDialogTheme">@style/Theme.AlertDialog</item>
+
+        <item name="android:textViewStyle">@style/AppTextViewStyle</item>
+        <item name="android:buttonStyle">@style/AppButtonStyle</item>
+        <item name="android:editTextStyle">@style/AppEditStyle</item>
+        <item name="materialButtonStyle">@style/AppMaterialButtonStyle</item>
+        <item name="preferenceFragmentCompatStyle">@style/PreferenceTheme</item>
+        <item name="bottomSheetDialogTheme">@style/AppBottomSheetDialogTheme</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">true</item>
+        <item name="android:windowBlurBehindRadius" tools:targetApi="31">30dp</item>
+        <item name="searchViewStyle">@style/AppSearchViewStyle</item>
+        <item name="android:searchViewStyle">@style/AndroidSearchView</item>
+
+        <item name="tabStyle">@style/Theme.Widget.Tabs</item>
+        <item name="android:divider">@color/transparent</item>
+        <item name="divider">@color/transparent</item>
+        <item name="android:dividerHeight">0dp</item>
+        <item name="showDividers">none</item>
+        <item name="android:listViewStyle">@style/ListViewStyle</item>
+
+        <!--<item name="mediaRouteButtonTint">?attr/colorPrimary</item>-->
+
+        <!-- Preference -->
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textColorSecondary">?attr/grayTextColor</item>
+
+        <item name="android:textColorHint">?attr/grayTextColor</item>
+        <item name="android:editTextColor">?attr/textColor</item>
+        <item name="android:colorForeground">?attr/textColor</item>
+        <item name="android:colorControlHighlight">?attr/textColor</item> <!--iconRipple-->
+
+        <item name="android:windowAllowReturnTransitionOverlap">true</item>
+        <item name="android:windowAllowEnterTransitionOverlap">true</item>
+        <!--<item name="preferenceTheme">@style/PreferencesTheme</item>-->
+
+        <!-- DEF STYLE -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="textColor">@color/textColor</item>
+        <item name="colorOnPrimary">@color/pressOnOxide</item>
+        <item name="grayTextColor">@color/grayTextColor</item>
+        <item name="primaryGrayBackground">@color/primaryGrayBackground</item>
+        <item name="primaryBlackBackground">@color/pressInk</item>
+        <item name="floatingNavBackground">@color/pressSurface</item>
+        <item name="floatingNavStroke">@color/pressHairline</item>
+        <item name="iconGrayBackground">@color/iconGrayBackground</item>
+        <item name="boxItemBackground">@color/pressSurface</item>
+        <item name="iconColor">?attr/textColor</item>
+        <item name="white">#FFF</item>
+        <item name="searchBarBackground">@drawable/search_background</item>
+
+        <!-- Checkboxes -->
+        <item name="colorControlActivated">?attr/colorAccent</item>
+    </style>
+
+    <!-- Custom Splash Theme to bypass Android 12+ system splash icon -->
+    <style name="SplashTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/pressInk</item>
+        <item name="android:windowSplashScreenBackground">@color/pressInk</item>
+        <!-- Brand book mark for the brief system splash before our layout -->
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#000000</item>
+    </style>
+
+    <style name="TabNoCaps" parent="TextAppearance.Design.Tab">
+        <item name="textAllCaps">false</item>
+        <item name="fontFamily">@font/google_sans</item>
+    </style>
+
+    <style name="CheckLabel" parent="@style/NoCheckLabel">
+
+        <item name="drawableTint">@color/check_selection_color</item>
+        <!--        Set color in the drawable instead of tint to allow multiple drawables-->
+        <item name="android:checkMark">?android:attr/listChoiceIndicatorSingle</item>
+        <item name="drawableStartCompat">@drawable/ic_baseline_check_24_listview</item>
+    </style>
+
+    <style name="NoCheckLabel" parent="@style/AppTextViewStyle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">?android:attr/listPreferredItemHeightSmall</item>
+        <item name="android:textColor">@color/text_selection_color</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:foreground">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:drawablePadding">20dp</item>
+    </style>
+
+    <style name="PreferenceTheme" parent="AppTheme">
+        <item name="preferenceFragmentCompatStyle">@style/PreferenceFragment.Material</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="ListViewStyle" parent="Widget.AppCompat.ListView">
+        <item name="android:divider">@null</item>
+        <item name="android:listSelector">@drawable/outline_drawable_less</item>
+        <item name="android:drawSelectorOnTop">false</item>
+    </style>
+
+    <style name="AmoledMode">
+        <item name="primaryGrayBackground">@color/pressInk</item>
+        <item name="primaryBlackBackground">@color/pressInk</item>
+        <item name="floatingNavBackground">@color/pressInk</item>
+        <item name="floatingNavStroke">@color/pressHairline</item>
+        <item name="iconGrayBackground">@color/pressSurface</item>
+        <item name="boxItemBackground">@color/pressSurface</item>
+        <item name="textColor">@color/textColor</item>
+        <item name="grayTextColor">@color/grayTextColor</item>
+        <item name="white">@color/white</item>
+        <item name="colorOnPrimary">@color/pressOnOxide</item>
+    </style>
+
+    <style name="AndroidSearchView" parent="AppSearchViewStyle">
+        <item name="android:paddingStart">-10dp</item>
+    </style>
+
+    <style name="AmoledModeLight" parent="AmoledMode">
+        <item name="primaryGrayBackground">@color/amoledModeLight</item>
+    </style>
+
+    <!-- VERDIGRIS: the optional cold palette. Same plate geometry, different ink. -->
+    <style name="VerdigrisMode">
+        <item name="primaryGrayBackground">@color/verdGround</item>
+        <item name="primaryBlackBackground">@color/verdGround</item>
+        <item name="floatingNavBackground">@color/verdGround</item>
+        <item name="floatingNavStroke">@color/verdHairline</item>
+        <item name="iconGrayBackground">@color/verdSurface</item>
+        <item name="boxItemBackground">@color/verdSurface</item>
+        <item name="textColor">@color/verdText</item>
+        <item name="grayTextColor">@color/verdMuted</item>
+        <item name="iconColor">@color/verdMuted</item>
+        <item name="white">@color/white</item>
+        <item name="colorOnPrimary">@color/verdOnPatina</item>
+        <item name="colorPrimary">@color/verdPatina</item>
+        <item name="android:colorPrimary">@color/verdPatina</item>
+        <item name="colorAccent">@color/verdPatina</item>
+        <item name="android:colorAccent">@color/verdPatina</item>
+    </style>
+
+    <style name="ChipReviewAlt" parent="ChipFilled">
+        <item name="chipBackgroundColor">?attr/textColor</item>
+        <item name="textColor">?attr/primaryGrayBackground</item>
+        <item name="android:textColor">?attr/primaryGrayBackground</item>
+
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="ChipReview" parent="ChipFilled">
+        <item name="chipBackgroundColor">?attr/primaryGrayBackground</item>
+        <item name="textColor">?attr/textColor</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textSize">13sp</item>
+        <item name="chipStartPadding">12dp</item>
+        <item name="chipEndPadding">12dp</item>
+        <item name="android:minWidth">100dp</item>
+        <item name="rippleColor">?attr/textColor</item>
+    </style>
+
+    <style name="ChipFilled" parent="@style/Widget.Material3.Chip.Filter">
+        <item name="chipBackgroundColor">@color/chip_color</item>
+        <item name="chipStrokeColor">@color/white_transparent_toggle</item>
+        <item name="chipStrokeWidth">2dp</item>
+        <item name="textColor">@color/chip_color_text</item>
+        <item name="android:textColor">@color/chip_color_text</item>
+        <item name="checkedIconTint">@color/chip_color_text</item>
+        <item name="fontFamily">@font/google_sans</item>
+        <item name="chipIconTint">@color/chip_color_text</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="chipMinTouchTargetSize">0dp</item>
+    </style>
+
+    <style name="ChipFilledSemiTransparent" parent="@style/ChipFilled">
+        <item name="chipBackgroundColor">@color/transparent</item>
+        <item name="chipSurfaceColor">@color/semiWhite</item>
+        <item name="backgroundColor">@color/transparent</item>
+    </style>
+
+    <style name="ChipParent">
+        <item name="chipSpacingVertical">5dp</item>
+        <item name="chipSpacingHorizontal">5dp</item>
+        <item name="textColor">?attr/textColor</item>
+    </style>
+
+    <style name="PopupMenu" parent="@style/ThemeOverlay.AppCompat">
+        <item name="popupMenuStyle">@style/PopupMenuStyle</item>
+    </style>
+
+    <style name="PopupMenuStyle" parent="@style/Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/spatial_glass_card</item>
+    </style>
+
+    <style name="PreferencesTheme" parent="@style/Base.Theme.AppCompat">
+        <item name="android:textColorPrimary">?attr/textColor</item>
+        <item name="android:textColorSecondary">?attr/grayTextColor</item>
+        <item name="android:colorAccent">?attr/colorAccent</item>
+        <!-- <item name="android:tint">?attr/textColor</item>-->
+    </style>
+
+    <style name="ReadButtonStyle" parent="@style/Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="cornerRadius">4dp</item>
+        <item name="rippleColor">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="iconTint">?attr/textColor</item>
+        <item name="iconPadding">10dp</item>
+        <item name="textAllCaps">false</item>
+        <item name="iconGravity">textStart</item>
+        <item name="backgroundTint">@color/transparent</item>
+        <item name="android:layout_height">45dp</item>
+        <item name="android:layout_width">wrap_content</item>
+    </style>
+
+    <style name="AppSearchViewStyle" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:searchIcon">@drawable/search_icon</item>
+        <item name="android:queryHint">@string/search_hint</item>
+        <item name="android:background">@color/transparent</item>
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textColorHint">?attr/grayTextColor</item>
+        <item name="android:editTextColor">?attr/textColor</item>
+    </style>
+
+    <style name="AppBottomSheetDialogTheme" parent="Theme.Design.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/AppModalStyle</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">true</item>
+        <item name="android:windowBlurBehindRadius" tools:targetApi="31">30dp</item>
+    </style>
+
+    <style name="AppModalStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@drawable/bottom_sheet_glass_background</item>
+    </style>
+
+    <style name="Theme.AlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+        <item name="android:windowMinWidthMajor">@android:dimen/dialog_min_width_major</item>
+        <item name="android:windowMinWidthMinor">@android:dimen/dialog_min_width_minor</item>
+        <item name="android:windowBackground">@drawable/dialog_glass_background</item>
+
+        <item name="textColorAlertDialogListItem">?attr/textColor</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textColorPrimary">?attr/textColor</item>
+
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <style name="LoadedStyle">
+        <item name="android:navigationBarColor">?attr/primaryGrayBackground</item>
+        <item name="android:windowBackground">?attr/primaryBlackBackground</item>
+    </style>
+
+    <style name="AlertDialogCustom" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowBackground">@drawable/dialog_glass_background</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">true</item>
+        <item name="android:windowBlurBehindRadius" tools:targetApi="31">40dp</item>
+        <item name="android:windowClipToOutline">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowElevation">0dp</item>
+
+        <!-- Transparent backgrounds to reveal windowBackground -->
+        <item name="colorSurface">@android:color/transparent</item>
+        <item name="dialogCornerRadius">24dp</item>
+        <item name="background">@android:color/transparent</item>
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+
+        <!-- Text and Control Colors -->
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textColorPrimary">?attr/textColor</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="colorControlNormal">?attr/textColor</item>
+    </style>
+
+    <style name="BottomSheetDrawerTheme" parent="Theme.Design.BottomSheetDialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">false</item>
+        <item name="android:windowElevation">0dp</item>
+        <item name="bottomSheetStyle">@style/BottomSheetStyleCustom</item>
+    </style>
+
+    <style name="BottomSheetStyleCustom" parent="Widget.Design.BottomSheet.Modal">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:backgroundTint">@android:color/transparent</item>
+        <item name="shapeAppearance">@null</item>
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="ResultInfoText">
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="textColor">?attr/white</item>
+
+        <item name="android:gravity">center</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">24dp</item>
+        <item name="android:minWidth">0dp</item>
+        <!--   <item name="android:paddingStart">5dp</item>
+           <item name="android:paddingEnd">5dp</item>-->
+    </style>
+
+
+    <style name="AlertDialogCustomTransparent" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@color/transparent</item>
+    </style>
+
+    <style name="AlertDialogCustomBlack" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_glass_background</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">true</item>
+        <item name="android:windowBlurBehindRadius" tools:targetApi="31">30dp</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+
+        <!-- No backgrounds, titles or window float -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:navigationBarColor">?attr/primaryBlackBackground</item>
+    </style>
+
+    <style name="AlertDialogCustomTransparentFullscreen" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@color/transparent</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+
+        <!-- No backgrounds, titles or window float -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+    </style>
+
+    <style name="RoundedBgTextView" parent="@android:style/Widget.TextView">
+        <item name="roundedTextHorizontalPadding">2dp</item>
+        <item name="roundedTextVerticalPadding">2dp</item>
+        <item name="roundedTextDrawable">@drawable/rounded_text_bg</item>
+        <item name="roundedTextDrawableLeft">@drawable/rounded_text_bg_left</item>
+        <item name="roundedTextDrawableMid">@drawable/rounded_text_bg_mid</item>
+        <item name="roundedTextDrawableRight">@drawable/rounded_text_bg_right</item>
+    </style>
+
+    <style name="AppEditStyle" parent="android:Widget.EditText">
+        <item name="android:fontFamily">@font/google_sans</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="android:textColorHint">?attr/grayTextColor</item>
+    </style>
+
+    <style name="NiceButton">
+        <!--removes shadow-->
+        <item name="android:stateListAnimator">@null</item>
+
+        <item name="android:padding">8dp</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">22dp</item>
+        <item name="cornerRadius">24dp</item>
+        <item name="android:textSize">14sp</item>
+
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:foreground">@drawable/outline_drawable_less</item>
+    </style>
+
+    <style name="WhiteButton" parent="NiceButton">
+        <item name="strokeColor">?attr/iconGrayBackground</item>
+        <item name="backgroundTint">?attr/textColor</item>
+        <item name="iconTint">?attr/iconGrayBackground</item>
+        <item name="android:textColor">?attr/iconGrayBackground</item>
+        <item name="rippleColor">?attr/primaryBlackBackground</item>
+    </style>
+
+    <style name="BlackButton" parent="NiceButton">
+        <item name="strokeColor">?attr/textColor</item>
+        <item name="backgroundTint">?attr/iconGrayBackground</item>
+        <item name="iconTint">?attr/textColor</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="rippleColor">?attr/textColor</item>
+    </style>
+
+    <style name="TextButton">
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="textColor">?attr/textColor</item>
+        <item name="android:layout_height">68dp</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:paddingVertical">10dp</item>
+
+        <item name="drawableTint">?attr/white</item>
+        <!--<item name="drawableBottomCompat">@drawable/arrow_drop_down_24px</item>-->
+        <item name="android:layout_width">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:layout_gravity">center_vertical</item>
+        <item name="android:layout_margin">0dp</item>
+    </style>
+
+    <style name="DropdownButton">
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:padding">5dp</item>
+        <item name="android:layout_marginStart">10dp</item>
+        <item name="android:layout_marginEnd">10dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="drawableTint">?attr/white</item>
+        <item name="drawableEndCompat">@drawable/arrow_drop_down_24px</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="textColor">?attr/textColor</item>
+    </style>
+
+    <style name="WhiteCheckmark">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/textColor</item>
+        <item name="textColor">?attr/textColor</item>
+        <item name="android:layout_marginStart">0dp</item>
+        <item name="buttonTint">?attr/white</item>
+        <item name="buttonIconTint">?attr/primaryBlackBackground</item>
+    </style>
+
+    <style name="AppTextViewStyle" parent="android:Widget.TextView">
+        <item name="android:fontFamily">@font/google_sans</item>
+    </style>
+
+    <style name="AppButtonStyle" parent="android:Widget.Holo.Button">
+        <item name="android:fontFamily">@font/google_sans</item>
+    </style>
+
+    <style name="AppMaterialButtonStyle" parent="Widget.MaterialComponents.Button">
+        <item name="android:fontFamily">@font/google_sans</item>
+    </style>
+
+    <style name="Theme.Widget.Tabs" parent="Widget.MaterialComponents.TabLayout.Colored">
+        <item name="tabGravity">fill</item>
+        <item name="tabIndicator">@drawable/tab_selector</item>
+        <item name="tabIndicatorColor">?attr/colorPrimary</item>
+        <item name="tabSelectedTextColor">?attr/colorPrimary</item>
+        <item name="tabTextColor">?attr/grayTextColor</item>
+        <item name="tabIndicatorFullWidth">true</item>
+        <item name="tabIndicatorHeight">3dp</item>
+        <item name="tabInlineLabel">true</item>
+        <item name="tabMode">fixed</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="tabPaddingStart">20dp</item>
+        <item name="tabPaddingEnd">20dp</item>
+    </style>
+</resources>

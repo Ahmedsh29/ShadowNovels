@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="readerBackground">#292832</color> <!--3c3c3c-->
+    <color name="readerTextColor">#cccccc</color>
+    <color name="readerHightlightedTextColor">#6600ABFF</color>
+    <color name="readerHightlightedMetaInfo">#191919</color>
+    <color name="roundedTextBorder">#DD0277BD</color>
+
+    <color name="novelPassionColor">#FFF</color>
+    <color name="wuxiaWorldOnlineColor">#24242B</color>
+    <color name="royalRoadColor">@color/primaryGrayBackground</color>
+    <color name="wuxiaWorldSiteColor">#1670bf</color>
+    <color name="readLightNovelColor">#FFF</color>
+    <color name="boxNovelColor">#eb3349</color>
+    <color name="kolNovelColor">#222222</color>
+    <color name="rewayatARlColor">#222222</color>
+
+    <color name="whiteRipple">#33FFFFFF</color>
+    <color name="blackRipple">#33000000</color>
+    <color name="purpleRipple">#40E2552B</color>
+
+    <color name="colorPrimary">#E2552B</color>
+    <color name="colorPrimarySecond">@color/colorPrimary</color>
+    <color name="colorSearch">#1C1A17</color> <!--#3444D1 @color/itemBackground-->
+    <color name="colorOngoing">#C9A45B</color> <!--FF8181-->
+    <color name="colorPrimaryDark">#B84520</color>
+    <color name="colorAccent">#E2552B</color> <!-- 818fff-->
+
+    <color name="primaryGrayBackground">#12100D</color> <!--0f0f10 0E0E10 303135 2B2C30-->
+    <color name="primaryBlackBackground">#12100D</color> <!--1C1C20 191a1f 19181E 202125 1C1C20-->
+    <color name="iconGrayBackground">#1C1A17</color> <!--141419 202125-->
+    <color name="boxItemBackground">#1C1A17</color> <!-- 17171B 1B1B20-->
+
+    <color name="textColor">#EFE6D5</color> <!--FFF-->
+    <color name="semiWhite">#14EFE6D5</color> <!--FFF-->
+    <color name="grayTextColor">#A89E8E</color> <!-- 5e5f62-->
+    <color name="grayShimmer">#DCDCDC</color> <!-- 5e5f62-->
+
+    <color name="searchColorTransparent">#1C1A17</color> <!--DADADA-->
+    <color name="transparent">#00000000</color>
+    <color name="vibe_glass_bg">#1C1A17</color> <!-- 80% opacity dark grey -->
+    <color name="vibe_glass_stroke">#2E2822</color> <!-- 15% white stroke -->
+
+    <color name="white">#FFF</color>
+    <color name="black">#000</color>
+
+    <color name="whiteText">#FFF</color>
+    <color name="blackText">#000</color>
+
+    <color name="progressBackgroundColor">#2E2E2822</color>
+
+    <color name="dubColorText">#121950</color> <!--3b65f5 f18c82 8294F1-->
+    <color name="amoledModeLight">#F2ECDF</color>
+
+    <color name="dubColorBg">#3B65F5</color>
+    <color name="subColorText">#571711</color> <!--F53B66 FA3D79-->
+    <color name="subColorBg">#F53B66</color>
+    <color name="typeColorText">#BEC8FF</color>
+    <color name="typeColorBg">?attr/colorPrimaryDark</color>
+    <color name="ratingColor">#4C3115</color>
+    <color name="ratingColorBg">#FFA662</color>
+
+    <color name="adultColor">#FF6F63</color> <!-- same as sub color -->
+
+    <color name="video_ripple">#80FFFFFF</color>
+    <color name="video_button_ripple">#32FFFFFF</color>
+
+    <color name="black_overlay">#66000000</color>
+    <color name="darkBarTransparent">#E612100D</color>
+    <color name="skipOpTransparent">#4D12100D</color>
+    <color name="darkBar">#12100D</color>
+    <color name="videoProgress">#66B5B5B5</color> <!--66B5B5B5-->
+    <!--<color name="videoCache">#663D50FA</color>--> <!--66B5B5B5-->
+
+    <color name="iconColor">#A89E8E</color>
+
+    <!-- <color name="usedStorageColor">?attr/white</color>#fff-->
+    <!-- <color name="freeStorageColor">?attr/grayTextColor</color> #676767-->
+
+    <!--Light Mode -->
+    <color name="lightPrimaryGrayBackground">#F2ECDF</color>
+    <color name="lightBitDarkerGrayBackground">#FBF6EA</color>
+    <color name="lightGrayBackground">#E8DFCC</color>
+    <color name="lightItemBackground">#FBF6EA</color>
+    <color name="lightTextColor">#191510</color>
+    <color name="lightGrayTextColor">#6E6353</color>
+    <color name="lightIconColor">#6E6353</color>
+
+    <!--Other Colors -->
+    <color name="colorPrimaryBlue">#5664B7</color>
+    <color name="colorPrimaryRed">#D50000</color>
+    <color name="colorPrimaryPurple">#6200EA</color> <!-- Burple-->
+    <color name="colorPrimaryGreen">#00BFA5</color>
+    <color name="colorPrimaryGreenApple">#48E484</color>
+    <color name="colorPrimaryBanana">#E4D448</color>
+    <color name="colorPrimaryParty">#ea596e</color>
+    <color name="colorPrimaryPink">#ff1493</color>
+
+    <color name="colorPrimaryCarnationPink">#BD5DA5</color>
+    <color name="colorPrimaryDarkGreen">#004500</color>
+    <color name="colorPrimaryMaroon">#451010</color>
+    <color name="colorPrimaryNavyBlue">#000080</color>
+    <color name="colorPrimaryGrey">#515151</color>
+    <color name="colorPrimaryWhite">#FFFFFF</color>
+    <color name="colorPrimaryBrown">#622C00</color>
+
+    <color name="colorTestPass">#48E484</color>
+    <color name="colorTestFail">#ea596e</color>
+    <color name="grayBackground">#2b2b2b</color>
+    <color name="libread_header_color">#009688</color>
+    <color name="hiraethtranslation_header_color">#000000</color>
+
+    <!-- PRESS palette: one warm ink world, in ink and paper polarities. -->
+    <color name="pressInk">#12100D</color>
+    <color name="pressSurface">#1C1A17</color>
+    <color name="pressRaised">#241D18</color>
+    <color name="pressHairline">#2E2822</color>
+    <color name="pressBone">#EFE6D5</color>
+    <color name="pressBoneMuted">#A89E8E</color>
+    <color name="pressOxide">#E2552B</color>
+    <color name="pressOxideHover">#EB6640</color>
+    <color name="pressOxideDeep">#B84520</color>
+    <color name="pressBoneSoft">#D7CABB</color>
+    <color name="pressWell">#171410</color>
+    <color name="pressBrass">#C9A45B</color>
+    <color name="pressOnOxide">#1A100B</color>
+    <color name="pressPaper">#F2ECDF</color>
+    <color name="pressPaperSurface">#FBF6EA</color>
+    <color name="pressPaperHairline">#D5C9B2</color>
+    <color name="pressPaperInk">#191510</color>
+
+    <!-- VERDIGRIS palette: cold green-black, patina accent, copper secondary. -->
+    <color name="verdGround">#0B1714</color>
+    <color name="verdSurface">#13221E</color>
+    <color name="verdRaised">#1A2C26</color>
+    <color name="verdHairline">#2E443B</color>
+    <color name="verdText">#E4EDE3</color>
+    <color name="verdMuted">#8AA396</color>
+    <color name="verdPatina">#57C7A3</color>
+    <color name="verdCopper">#C0855C</color>
+    <color name="verdOnPatina">#06201A</color>
+</resources>

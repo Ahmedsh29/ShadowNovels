@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:51:51Z",
+  "title": "Design System: ShadowNovels",
+  "extensions": {
+    "colorMeta": {
+      "oxide": {
+        "role": "primary",
+        "displayName": "Oxide Vermilion",
+        "canonical": "#E2552B",
+        "tonalRamp": [
+          "#431709",
+          "#792911",
+          "#AF3B18",
+          "#E14F23",
+          "#E87A59",
+          "#F0A58F",
+          "#F7D0C5",
+          "#FCEDE9"
+        ]
+      },
+      "oxide-deep": {
+        "role": "primary",
+        "displayName": "Oxide Deep",
+        "canonical": "#B33A15",
+        "tonalRamp": [
+          "#441608",
+          "#7B280E",
+          "#B23A15",
+          "#E54E1F",
+          "#EB7956",
+          "#F2A48D",
+          "#F8D0C4",
+          "#FCEDE8"
+        ]
+      },
+      "oxide-hover": {
+        "role": "primary",
+        "displayName": "Oxide Hover",
+        "canonical": "#EB6640",
+        "tonalRamp": [
+          "#451507",
+          "#7D260D",
+          "#B43713",
+          "#E74A1D",
+          "#ED7654",
+          "#F3A38C",
+          "#F9CFC3",
+          "#FDEDE8"
+        ]
+      },
+      "oxide-gradient-deep": {
+        "role": "primary",
+        "displayName": "Oxide Gradient Deep",
+        "canonical": "#B84520",
+        "tonalRamp": [
+          "#41180B",
+          "#752C14",
+          "#A9401D",
+          "#DA552A",
+          "#E37F5E",
+          "#ECA892",
+          "#F5D2C7",
+          "#FBEEE9"
+        ]
+      },
+      "on-oxide": {
+        "role": "primary",
+        "displayName": "On Oxide",
+        "canonical": "#1A100B",
+        "tonalRamp": [
+          "#362117",
+          "#613C29",
+          "#8C563B",
+          "#B5714F",
+          "#C7947A",
+          "#D9B7A5",
+          "#EBD9D0",
+          "#F7F1ED"
+        ]
+      },
+      "ink-ground": {
+        "role": "neutral",
+        "displayName": "Ink Ground",
+        "canonical": "#12100D",
+        "tonalRamp": [
+          "#2C2720",
+          "#50473A",
+          "#736753",
+          "#96866E",
+          "#B0A491",
+          "#CAC1B5",
+          "#E3DFD9",
+          "#F4F3F0"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#141210",
+        "tonalRamp": [
+          "#2A2622",
+          "#4D453D",
+          "#6E6358",
+          "#908274",
+          "#ABA196",
+          "#C6BFB8",
+          "#E2DEDA",
+          "#F4F2F1"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#100F0D",
+        "tonalRamp": [
+          "#2A2822",
+          "#4C473E",
+          "#6E6759",
+          "#8F8675",
+          "#AAA497",
+          "#C6C1B9",
+          "#E1DFDA",
+          "#F4F3F1"
+        ]
+      },
+      "bone": {
+        "role": "neutral",
+        "displayName": "Bone",
+        "canonical": "#EFE6D5",
+        "tonalRamp": [
+          "#372C15",
+          "#644E26",
+          "#907137",
+          "#BA934A",
+          "#CBAE76",
+          "#DCC8A3",
+          "#EDE2CF",
+          "#F8F4ED"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#A89E8E",
+        "tonalRamp": [
+          "#2B2721",
+          "#4E473C",
+          "#706657",
+          "#928672",
+          "#ADA394",
+          "#C8C1B7",
+          "#E2DFDA",
+          "#F4F3F1"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Soft",
+        "canonical": "#D7CABB",
+        "tonalRamp": [
+          "#30271C",
+          "#574633",
+          "#7D654A",
+          "#A28462",
+          "#B9A288",
+          "#D0C0AF",
+          "#E6DED5",
+          "#F6F2EF"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#332D27",
+        "tonalRamp": [
+          "#2B2621",
+          "#4E453C",
+          "#716356",
+          "#938271",
+          "#ADA194",
+          "#C8BFB7",
+          "#E2DED9",
+          "#F4F2F1"
+        ]
+      },
+      "brass": {
+        "role": "secondary",
+        "displayName": "Brass",
+        "canonical": "#C9A45B",
+        "tonalRamp": [
+          "#3A2D13",
+          "#685022",
+          "#967431",
+          "#C19743",
+          "#D0B071",
+          "#DFCA9F",
+          "#EFE3CD",
+          "#F9F4EC"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger Line",
+        "canonical": "#6A332A",
+        "tonalRamp": [
+          "#371A16",
+          "#632F27",
+          "#8E4538",
+          "#B85B4C",
+          "#C98378",
+          "#DBABA4",
+          "#ECD4D0",
+          "#F8EEED"
+        ]
+      },
+      "paper-ground": {
+        "role": "neutral",
+        "displayName": "Paper Ground",
+        "canonical": "#F2ECDF",
+        "tonalRamp": [
+          "#362C16",
+          "#625028",
+          "#8D7339",
+          "#B7954D",
+          "#C8AF79",
+          "#DAC9A4",
+          "#ECE3D0",
+          "#F8F4ED"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#191510",
+        "tonalRamp": [
+          "#2F271E",
+          "#544736",
+          "#79664E",
+          "#9D8567",
+          "#B5A38C",
+          "#CDC1B1",
+          "#E5DFD7",
+          "#F5F3EF"
+        ]
+      },
+      "paper-oxide": {
+        "role": "primary",
+        "displayName": "Paper Oxide",
+        "canonical": "#B23F1A",
+        "tonalRamp": [
+          "#43180A",
+          "#782B12",
+          "#AE3D19",
+          "#DF5225",
+          "#E77D5A",
+          "#EFA790",
+          "#F7D1C5",
+          "#FCEDE9"
+        ]
+      },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Paper Muted",
+        "canonical": "#6E6353",
+        "tonalRamp": [
+          "#2C2721",
+          "#4E473B",
+          "#716656",
+          "#948571",
+          "#AEA393",
+          "#C8C1B6",
+          "#E2DFD9",
+          "#F4F3F0"
+        ]
+      },
+      "patina": {
+        "role": "primary",
+        "displayName": "Patina",
+        "canonical": "#57C7A3",
+        "tonalRamp": [
+          "#13392D",
+          "#226751",
+          "#329575",
+          "#44C198",
+          "#71D0B1",
+          "#9FDFCB",
+          "#CDEEE4",
+          "#ECF9F5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Empty-state title on PC; Bricolage mastheads on Android."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Brand and screen titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Drawer and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List text and chrome copy; reader page type is separate."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Metadata, field labels, status. Mono on PC."
+      }
+    },
+    "shadows": [
+      {
+        "name": "overlay-drawer",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+        "purpose": "PC drawers and mobile sidebar overlay only. Flat tonal plates everywhere else."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Material standard easing for sheets, drawers, and state changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one oxide action on a screen: Next, upload, confirm.",
+      "html": "<button class=\"ds-btn-primary\">Next</button>",
+      "css": ".ds-btn-primary { background: #E2552B; color: #1A100B; border: 1px solid #E2552B; border-radius: 4px; padding: 8px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: #EB6640; } .ds-btn-primary:focus-visible { outline: 2px solid rgba(226, 85, 43, 0.35); outline-offset: 1px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Hairline-bordered chrome button: Prev, Contents, Refresh.",
+      "html": "<button class=\"ds-btn-secondary\">Contents</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: #EFE6D5; border: 1px solid #332D27; border-radius: 4px; padding: 8px 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; cursor: pointer; } .ds-btn-secondary:hover { background: #211D19; } .ds-btn-secondary:focus-visible { outline: 2px solid rgba(226, 85, 43, 0.35); outline-offset: 1px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Well-backed search/select field with accent-dim focus border.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Search</span><input class=\"ds-input\" placeholder=\"Find a book\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; } .ds-field-label { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A89E8E; } .ds-input { background: #100F0D; color: #EFE6D5; border: 1px solid #332D27; border-radius: 4px; padding: 8px 12px; font-size: 14px; outline: none; } .ds-input:focus { border-color: #8A5A47; } .ds-input::placeholder { color: #A89E8E; }"
+    },
+    {
+      "name": "Plate Card",
+      "kind": "card",
+      "refersTo": "card-plate",
+      "description": "Solid tonal plate with 1px hairline. The system\u2019s only card.",
+      "html": "<div class=\"ds-plate\">Example Book<span class=\"ds-plate-meta\">42% \u00b7 phone</span></div>",
+      "css": ".ds-plate { background: #141210; color: #EFE6D5; border: 1px solid #332D27; border-radius: 10px; padding: 16px; font-size: 14px; } .ds-plate-meta { display: block; margin-top: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #A89E8E; }"
+    },
+    {
+      "name": "Book Row Selected",
+      "kind": "card",
+      "refersTo": "card-plate",
+      "description": "Library row in selected state: selected surface + line, no stripe.",
+      "html": "<div class=\"ds-book\"><span>Example Book</span><span class=\"ds-book-track\"><span class=\"ds-book-fill\"></span></span></div>",
+      "css": ".ds-book { display: grid; gap: 8px; background: #211A16; color: #EFE6D5; border: 1px solid #5A3428; border-radius: 4px; padding: 12px; font-size: 14px; } .ds-book-track { display: block; height: 2px; background: #2A2520; border-radius: 999px; overflow: hidden; } .ds-book-fill { display: block; height: 100%; width: 42%; background: #E2552B; }"
+    },
+    {
+      "name": "Chapter Row Current",
+      "kind": "custom",
+      "refersTo": "card-plate",
+      "description": "Contents/chapter list row for the chapter being read.",
+      "html": "<button class=\"ds-chapter\" aria-current=\"true\">Chapter 2716 Grand Escape</button>",
+      "css": ".ds-chapter { display: block; width: 100%; text-align: left; background: #211A16; color: #EFE6D5; border: 1px solid #E2552B; border-radius: 4px; padding: 8px 12px; font-family: Georgia, serif; font-size: 14px; font-weight: 600; cursor: pointer; } .ds-chapter:hover { background: #1E1A16; } .ds-chapter:focus-visible { outline: 2px solid rgba(226, 85, 43, 0.35); outline-offset: 1px; }"
+    },
+    {
+      "name": "Drawer",
+      "kind": "custom",
+      "refersTo": "card-plate",
+      "description": "Right-edge overlay panel (Contents, Appearance, Pair devices).",
+      "html": "<aside class=\"ds-drawer\" role=\"dialog\" aria-label=\"Contents\"><div class=\"ds-drawer-head\"><span>Chapters</span><button class=\"ds-btn-secondary\">Close</button></div><div class=\"ds-drawer-body\">Chapter rows</div></aside>",
+      "css": ".ds-drawer { width: 360px; max-width: 100%; background: #141210; color: #EFE6D5; border-left: 1px solid #332D27; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); font-size: 14px; } .ds-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid #332D27; font-size: 20px; } .ds-drawer-body { padding: 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Letterpress Reader",
+    "overview": "ShadowNovels is printed matter on an ink ground. Both platforms \u2014 the Android app and the PC web reader \u2014 share one system called PRESS: a warm near-black ink, bone paper, and a single oxide vermilion that does the working. Surfaces are solid tonal plates separated by 1px hairlines; there is no glass, no blur, and no translucency anywhere. Type carries the identity: serif reading voices and masthead display faces at large sizes, monospace strictly for labels and metadata on PC. The mood is a print shop at night: dense but calm, exact rather than expressive. Accent color is rationed \u2014 it marks selection, progress, and the one primary action, and nothing else.",
+    "keyCharacteristics": [
+      "One accent, rationed: oxide vermilion on warm ink, bone for text.",
+      "Solid tonal plates + 1px hairline rules; depth is tonal, never shadowy.",
+      "Squares and plates, not pills: corner radii capped at 14px/dp.",
+      "Serif reading voice; monospace or wide-tracked caps only for labels/metadata.",
+      "Dark-first (night reading); light Paper scheme is a real second polarity."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "section": "colors",
+        "body": "Oxide appears on at most ~10% of any screen: the primary action, progress, selection, and links that act. If everything is oxide, nothing is."
+      },
+      {
+        "name": "The Hairline Rule",
+        "section": "colors",
+        "body": "Separation is a 1px bone-or-line rule, never a shadow or a spacing gap alone. Shelves, drawers, and cards are divided by hairlines."
+      },
+      {
+        "name": "The Masthead Rule",
+        "section": "typography",
+        "body": "Display/headline/title tiers never use the body face. If a screen has no masthead voice, it has no hierarchy."
+      },
+      {
+        "name": "The Label Rule",
+        "section": "typography",
+        "body": "Small wide-tracked caps are for labels and metadata only \u2014 never for headings paired with a subtitle under them."
+      }
+    ],
+    "dos": [
+      "Do use theme tokens (PC @theme utilities enforced by @shadcn/lint \u2014 no arbitrary values, no raw palette colors; Android MaterialTheme.colorScheme roles, never hardcoded grays).",
+      "Do keep text contrast at WCAG AA in both polarities (muted steps are chosen to pass: PC muted 7.07:1 on panel; Android onSurfaceVariant 6.35:1 dark / 5.45:1 light).",
+      "Do ration oxide to primary action, progress, and selection.",
+      "Do separate with hairlines and tonal steps; keep radii \u226414px/dp.",
+      "Do keep labels visible and status changes announced (PC drawers are labelled dialogs with managed focus; status is a live region)."
+    ],
+    "donts": [
+      "Don't use glass, blur, translucency, gradient borders, or decorative shadows \u2014 plates are solid.",
+      "Don't use accent edge stripes to mark selection; background + border carry state (unslop U24).",
+      "Don't exceed the shape scale or use pill shapes outside status dots.",
+      "Don't stack eyebrow + heading + subtitle on app surfaces; one cue per section (unslop U1/U3).",
+      "Don't hardcode colors outside the token systems on either platform.",
+      "Don't rename the Android plate primitive's call sites wholesale to chase the legacy glassCard name; behavior, not naming, is the contract."
+    ]
+  }
+}

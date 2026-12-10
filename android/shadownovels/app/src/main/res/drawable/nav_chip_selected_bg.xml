@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PRESS nav tick: a short oxide rule that sits on the bar's top edge above the
+     active destination. Square ends, no pill, no glow. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/pressOxide" />
+</shape>

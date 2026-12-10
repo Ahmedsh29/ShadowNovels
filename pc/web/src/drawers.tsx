@@ -1,0 +1,347 @@
+import type { RefObject } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { fmtWhen, type ChapterHit, type HighlightRec, type ReaderPrefs } from "./main";
+
+export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
+
+export type ContentsRow =
+  | { kind: "group"; label: string; count: number }
+  | { kind: "chapter"; item: TocItem; num: number; label: string };
+
+type ContentsDrawerProps = {
+  rows: ContentsRow[];
+  totalChapters: number;
+  tocQuery: string;
+  onTocQueryChange: (value: string) => void;
+  onJumpToCurrent: () => void;
+  isCurrent: (item: TocItem) => boolean;
+  onSelect: (item: TocItem) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  activeRef: RefObject<HTMLButtonElement | null>;
+  pinned: boolean;
+  onTogglePin: () => void;
+  animClass?: string;
+};
+
+export function ContentsDrawer(p: ContentsDrawerProps) {
+  const rootCls = `${p.animClass ?? "anim-drawer-in"} ${p.pinned ? "relative flex w-full max-w-[360px] shrink-0 flex-col border-l border-line bg-panel max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-2xl" : "absolute inset-y-0 right-0 z-20 flex w-full max-w-[360px] flex-col border-l border-line bg-panel shadow-2xl"}`;
+  return (
+    <aside id="contents-drawer" ref={p.drawerRef} role="dialog" aria-label="Contents" className={rootCls}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Contents</div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button aria-pressed={p.pinned} title={p.pinned ? "Unpin panel" : "Pin panel beside the book"} className="flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onTogglePin()}><PushPinIcon size={14} weight={p.pinned ? "fill" : "regular"} />{p.pinned ? "Unpin" : "Pin"}</button>
+          <button aria-label="Close contents" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+        </div>
+      </div>
+      <div className="border-b border-line p-4">
+        <label className="grid gap-1.5">
+          <span className="font-mono text-label uppercase tracking-caption text-muted">Find a chapter</span>
+          <input className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.tocQuery} onChange={(e) => p.onTocQueryChange(e.target.value)} placeholder="Chapter title or number" />
+        </label>
+      </div>
+      <div ref={p.scrollRef} className="relative min-h-0 flex-1 overflow-auto p-2">
+        {p.totalChapters === 0 && <div className="p-3 font-serif text-sm text-muted">No table of contents found for this EPUB.</div>}
+        {p.totalChapters > 0 && p.rows.length === 0 && <div className="p-3 font-serif text-sm text-muted">No chapters match this search.</div>}
+        {p.rows.map((row, i) => row.kind === "group" ? (
+          <div key={`group-${row.label}-${i}`} className="px-3 pt-4 pb-1 font-mono text-label uppercase tracking-caption text-muted">{row.label} · {row.count}</div>
+        ) : (() => {
+          const active = p.isCurrent(row.item);
+          return (
+            <button key={row.item.id || row.item.href} ref={active ? p.activeRef : undefined} aria-current={active ? "true" : undefined} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left ${active ? "bg-selected" : "hover:bg-row-hover"}`} onClick={() => p.onSelect(row.item)}>
+              <span className={`truncate font-serif text-base ${active ? "font-semibold text-ink" : "text-soft"}`}>{row.label}</span>
+              <span className="shrink-0 font-mono text-label text-muted">{String(row.num).padStart(3, "0")}</span>
+            </button>
+          );
+        })())}
+      </div>
+      <div className="flex items-center justify-between border-t border-line px-4 py-3 font-mono text-label uppercase tracking-caption text-muted">
+        <span>{p.totalChapters.toLocaleString()} chapters</span>
+        <button className="hover:text-ink" onClick={() => p.onJumpToCurrent()}>Jump to current</button>
+      </div>
+    </aside>
+  );
+}
+
+type AppearanceDrawerProps = {
+  prefs: ReaderPrefs;
+  fonts: string[];
+  onUploadFont: (file: File | null) => void;
+  onPrefsChange: (patch: Partial<ReaderPrefs>) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  pinned: boolean;
+  onTogglePin: () => void;
+  animClass?: string;
+};
+
+export function AppearanceDrawer(p: AppearanceDrawerProps) {
+  const prefs = p.prefs;
+  return (
+    <aside id="appearance-drawer" ref={p.drawerRef} role="dialog" aria-label="Appearance" className={`${p.animClass ?? "anim-drawer-in"} ${p.pinned ? "relative flex w-full max-w-[360px] shrink-0 flex-col border-l border-line bg-panel max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-2xl" : "absolute inset-y-0 right-0 z-20 flex w-full max-w-[360px] flex-col border-l border-line bg-panel shadow-2xl"}`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Reading view</div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button aria-pressed={p.pinned} title={p.pinned ? "Unpin panel" : "Pin panel beside the book"} className="flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onTogglePin()}><PushPinIcon size={14} weight={p.pinned ? "fill" : "regular"} />{p.pinned ? "Unpin" : "Pin"}</button>
+          <button aria-label="Close appearance" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+        </div>
+      </div>
+      <div className="grid gap-4 overflow-auto p-4 font-mono text-xs text-soft">
+        <div className="grid gap-2">
+          <span className="font-mono text-label uppercase tracking-caption text-muted">Theme</span>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Reading theme">
+            {(["paper", "sepia", "dark"] as const).map((th) => (
+              <button key={th} aria-pressed={prefs.theme === th} onClick={() => p.onPrefsChange({ theme: th })}
+                className={`h-16 rounded-2xl border font-serif text-base ${prefs.theme === th ? "border-transparent ring-2 ring-accent" : "border-line"}`}
+                style={{ background: th === "paper" ? "#EFE6D5" : th === "sepia" ? "#E7D8BE" : "#1c1a17", color: th === "dark" ? "#E7DDCC" : "#1A1612" }}>
+                {th === "paper" ? "Paper" : th === "sepia" ? "Sepia" : "Dark"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="grid gap-2"><span className="font-mono text-label uppercase tracking-caption text-muted">Typeface</span>
+          <select className="rounded border border-line bg-well px-3 py-2" value={prefs.fontFamily} onChange={(e) => p.onPrefsChange({ fontFamily: e.target.value })}>
+            <option value="serif">Newsreader (serif)</option>
+            <option value="sans">Sans (clean)</option>
+            <option value="mono">Mono</option>
+            {p.fonts.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+        </label>
+        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded border border-line px-3 py-2 text-center font-mono text-label transition-transform hover:bg-raised active:scale-[0.98]">
+          <UploadSimpleIcon size={15} />Upload font (.ttf/.otf/.woff2)
+          <input type="file" accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={(e) => { const f = e.target.files?.[0] ?? null; p.onUploadFont(f); e.currentTarget.value = ""; }} />
+        </label>
+        <label className="flex items-center justify-between gap-3">
+          <span>Two-page spread</span>
+          <input type="checkbox" checked={prefs.spread} onChange={(e) => p.onPrefsChange({ spread: e.target.checked })} />
+        </label>
+        <label className="grid gap-2"><span className="flex items-baseline justify-between"><span className="font-serif text-sm">Font size</span><span className="font-mono text-xs text-muted">{prefs.fontSize}px</span></span>
+          <input type="range" min={15} max={28} step={1} value={prefs.fontSize} onChange={(e) => p.onPrefsChange({ fontSize: Number(e.target.value) })} />
+        </label>
+        <label className="grid gap-2"><span className="flex items-baseline justify-between"><span className="font-serif text-sm">Line height</span><span className="font-mono text-xs text-muted">{prefs.lineHeight}</span></span>
+          <input type="range" min={1.4} max={2.0} step={0.05} value={prefs.lineHeight} onChange={(e) => p.onPrefsChange({ lineHeight: Number(e.target.value) })} />
+        </label>
+        <label className="grid gap-2"><span className="flex items-baseline justify-between"><span className="font-serif text-sm">Reading width</span><span className="font-mono text-xs text-muted">{prefs.width}px</span></span>
+          <input type="range" min={620} max={980} step={20} value={prefs.width} onChange={(e) => p.onPrefsChange({ width: Number(e.target.value) })} />
+        </label>
+        <label className="flex items-center justify-between gap-3">
+          <span className="font-serif text-base">Auto-hide bars when idle</span>
+          <input type="checkbox" checked={prefs.autoHideChrome} onChange={(e) => p.onPrefsChange({ autoHideChrome: e.target.checked })} />
+        </label>
+        <p className="text-xs leading-5 text-muted">Appearance is saved on this device.</p>
+      </div>
+    </aside>
+  );
+}
+
+type PairingDrawerProps = {
+  pairUrl: string;
+  appLink: string;
+  pairPayload: string;
+  urls: string[];
+  syncStatus: { lastPhoneAt: number | null; lastPcAt: number | null; phoneCount: number; pcCount: number } | null;
+  onClose: () => void;
+  onDownloadBackup: () => void;
+  onRestore: (file?: File | null) => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+export function PairingDrawer(p: PairingDrawerProps) {
+  return (
+    <aside id="pairing-drawer" ref={p.drawerRef} role="dialog" aria-label="Pair devices" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Connect phone</div>
+        <button aria-label="Close pairing" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <div className="grid gap-4 overflow-auto p-4">
+        <div className="rounded border border-line bg-well p-4">
+          <div className="mx-auto w-fit rounded bg-white p-3"><QRCodeSVG value={p.pairPayload} size={180} includeMargin /></div>
+          <p className="mt-3 text-center font-mono text-label text-muted">Scan with phone camera or ShadowNovels. QR opens the connect link.</p>
+        </div>
+        <label className="grid gap-2 font-mono text-xs text-soft">
+          <span>PC URL</span>
+          <input className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base text-ink" value={p.pairUrl} readOnly />
+        </label>
+        <div className="flex gap-2">
+          <button className="flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => void navigator.clipboard?.writeText(p.pairUrl)}><CopyIcon size={14} />Copy URL</button>
+          <button className="flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => void navigator.clipboard?.writeText(p.appLink)}><CopyIcon size={14} />Copy app link</button>
+        </div>
+        {p.syncStatus && (
+          <div className="grid gap-2 rounded border border-line bg-well p-4 font-mono text-xs text-soft">
+            <div className="text-label uppercase tracking-caption text-muted">Sync status</div>
+            <div className="flex justify-between gap-3"><span>Last from phone</span><span>{fmtWhen(p.syncStatus.lastPhoneAt ?? undefined) || "never"}</span></div>
+            <div className="flex justify-between gap-3"><span>Last from PC</span><span>{fmtWhen(p.syncStatus.lastPcAt ?? undefined) || "never"}</span></div>
+            <div className="flex justify-between gap-3"><span>Books last written by</span><span>phone {p.syncStatus.phoneCount} · PC {p.syncStatus.pcCount}</span></div>
+          </div>
+        )}
+        <div className="grid gap-2">
+          <button className="flex items-center justify-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onDownloadBackup()}><DownloadSimpleIcon size={15} />Download progress backup</button>
+          <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-center font-serif text-sm transition-transform hover:bg-raised active:scale-95">
+            <UploadSimpleIcon size={15} />Restore progress backup
+            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; p.onRestore(f); e.currentTarget.value = ""; }} />
+          </label>
+          <p className="text-xs leading-5 text-muted">Progress snapshots save automatically on this PC before every change. Restore replaces current progress with the chosen file.</p>
+        </div>
+        <div className="grid gap-2">
+          {p.urls.map((u) => (
+            <div key={u} className="rounded border border-track bg-well px-3 py-2 font-mono text-label text-soft break-all">{u}</div>
+          ))}
+        </div>
+        <p className="text-sm leading-6 text-muted">On phone: open ShadowNovels settings → PC sync → paste URL or scan QR, then tap “Test PC connection”.</p>
+      </div>
+    </aside>
+  );
+}
+
+export type FindHit = { href: string; label: string; snippet: string; cfi?: string };
+
+type FindDrawerProps = {
+  query: string;
+  onQueryChange: (q: string) => void;
+  onSearch: () => void;
+  results: FindHit[];
+  progress: string;
+  searching: boolean;
+  onSelect: (hit: FindHit) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+export function FindDrawer(p: FindDrawerProps) {
+  return (
+    <aside id="find-drawer" ref={p.drawerRef} role="dialog" aria-label="Find in book" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Find in book</div>
+        <button aria-label="Close find" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <form className="border-b border-line p-4" onSubmit={(e) => { e.preventDefault(); p.onSearch(); }}>
+        <label className="grid gap-1.5">
+          <span className="font-mono text-label uppercase tracking-caption text-muted">Text to find</span>
+          <div className="flex gap-2">
+            <input autoFocus className="min-w-0 flex-1 rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Word or phrase" />
+            <button type="submit" className="flex items-center gap-1.5 rounded-full border border-accent bg-accent px-4 py-2 font-serif text-sm font-semibold text-on-accent transition-transform hover:bg-accent-hover active:scale-95"><MagnifyingGlassIcon size={15} />Find</button>
+          </div>
+        </label>
+        {(p.searching || p.progress) && <div className="mt-2 font-mono text-label text-muted">{p.progress}</div>}
+      </form>
+      <div className="relative overflow-auto p-2">
+        {!p.searching && p.results.length === 0 && p.query.trim().length >= 2 && <div className="p-3 text-sm text-muted">No matches.</div>}
+        {p.results.map((r, i) => (
+          <button key={`${r.href}-${r.snippet}-${i}`} onClick={() => p.onSelect(r)} className="mb-1 block w-full rounded border border-transparent px-3 py-2 text-left hover:border-line hover:bg-row-hover">
+            <span className="block truncate text-sm">{r.label}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-muted">…{r.snippet}…</span>
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+export type HighlightListItem = { rec: HighlightRec; label: string };
+
+type HighlightsDrawerProps = {
+  items: HighlightListItem[];
+  onSelect: (rec: HighlightRec) => void;
+  onDelete: (rec: HighlightRec) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+export function HighlightsDrawer(p: HighlightsDrawerProps) {
+  return (
+    <aside id="highlights-drawer" ref={p.drawerRef} role="dialog" aria-label="Highlights" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Highlights</div>
+        <button aria-label="Close highlights" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <div className="relative overflow-auto p-2">
+        {p.items.length === 0 && <div className="p-3 text-sm text-muted">No highlights yet. Select text in the book to highlight it.</div>}
+        {p.items.map((it) => (
+          <div key={it.rec.id} className="mb-1 flex items-start gap-1 rounded border border-transparent hover:border-line hover:bg-row-hover">
+            <button onClick={() => p.onSelect(it.rec)} className="min-w-0 flex-1 px-3 py-2 text-left">
+              <span className="block text-sm leading-snug">{it.rec.text}</span>
+              {it.rec.note && <span className="mt-0.5 block text-xs italic text-soft">{it.rec.note}</span>}
+              <span className="mt-1 block font-mono text-label text-muted">{it.label}{it.rec.createdAt ? ` · ${fmtWhen(it.rec.createdAt)}` : ""}</span>
+            </button>
+            <button aria-label="Delete highlight" title="Delete highlight" onClick={() => p.onDelete(it.rec)} className="flex items-center px-2 py-2 text-muted transition-transform hover:text-accent active:scale-90"><TrashIcon size={16} /></button>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+type LibrarySearchDrawerProps = {
+  query: string;
+  onQueryChange: (q: string) => void;
+  results: ChapterHit[];
+  fetching: boolean;
+  onSelect: (hit: ChapterHit) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+export function LibrarySearchDrawer(p: LibrarySearchDrawerProps) {
+  return (
+    <aside id="library-search-drawer" ref={p.drawerRef} role="dialog" aria-label="Search chapters in library" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Search chapters</div>
+        <button aria-label="Close library search" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <div className="border-b border-line p-4">
+        <label className="grid gap-1.5">
+          <span className="font-mono text-label uppercase tracking-caption text-muted">Chapter title across your library</span>
+          <input autoFocus className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Chapter title, e.g. 2703" />
+        </label>
+        <p className="mt-2 text-xs leading-5 text-muted">Matches chapter titles in every EPUB in the library. Selecting a result opens that book at the chapter.</p>
+      </div>
+      <div className="relative overflow-auto p-2">
+        {p.query.trim().length < 2 && <div className="p-3 text-sm text-muted">Type at least 2 characters to search.</div>}
+        {p.fetching && <div className="p-3 font-mono text-label text-muted">Searching…</div>}
+        {!p.fetching && p.query.trim().length >= 2 && p.results.length === 0 && <div className="p-3 text-sm text-muted">No chapters match.</div>}
+        {p.results.map((r, i) => (
+          <button key={`${r.id}-${r.href}-${i}`} onClick={() => p.onSelect(r)} className="mb-1 block w-full rounded border border-transparent px-3 py-2 text-left transition-colors hover:border-line hover:bg-row-hover active:scale-[0.99]">
+            <span className="block truncate font-serif text-base text-soft">{r.chapter}</span>
+            <span className="mt-0.5 block truncate font-mono text-label text-muted">{r.bookTitle}</span>
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+type HelpDialogProps = {
+  onClose: () => void;
+  innerRef: RefObject<HTMLDivElement | null>;
+};
+
+export function HelpDialog(p: HelpDialogProps) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => p.onClose()}>
+      <div ref={p.innerRef} role="dialog" aria-label="Keyboard shortcuts" className="w-full max-w-sm rounded-2xl border border-line bg-panel p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="font-serif text-xl font-semibold">Keyboard shortcuts</div>
+          <button aria-label="Close keyboard shortcuts" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+        </div>
+        <dl className="mt-4 grid gap-2 font-mono text-xs text-soft">
+          <div className="flex justify-between gap-4"><dt>← → · PgUp PgDn · Space</dt><dd>Turn page</dd></div>
+          <div className="flex justify-between gap-4"><dt>[ ]</dt><dd>Previous / next chapter</dd></div>
+          <div className="flex justify-between gap-4"><dt>T</dt><dd>Contents</dd></div>
+          <div className="flex justify-between gap-4"><dt>Ctrl+F</dt><dd>Find in book</dd></div>
+          <div className="flex justify-between gap-4"><dt>Ctrl+B</dt><dd>Library panel size</dd></div>
+          <div className="flex justify-between gap-4"><dt>F</dt><dd>Fullscreen</dd></div>
+          <div className="flex justify-between gap-4"><dt>/</dt><dd>Search books</dd></div>
+          <div className="flex justify-between gap-4"><dt>Esc</dt><dd>Close panel</dd></div>
+          <div className="flex justify-between gap-4"><dt>?</dt><dd>This help</dd></div>
+        </dl>
+      </div>
+    </div>
+  );
+}

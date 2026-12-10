@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+dist/
+!pc/web/dist/
+
+node_modules/
+.shadownovels/
+AGENTS.md

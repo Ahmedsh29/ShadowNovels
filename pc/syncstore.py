@@ -1,0 +1,224 @@
+# Copyright (C) 2026 Ahmedsh29
+#
+# This file is part of ShadowNovels.
+#
+# ShadowNovels is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, version 3 of the License.
+#
+# ShadowNovels is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with ShadowNovels. If not, see <https://www.gnu.org/licenses/>.
+
+"""Sidecar persistence for the ShadowNovels PC companion.
+
+Deep module behind a small interface: load/save/merge for progress.json and
+bookmarks.json, plus timestamped progress snapshots. The HTTP handler only
+sees payloads; file layout, atomic writes, and backup rotation stay inside.
+
+Files live under <library>/.shadownovels/: progress.json, bookmarks.json,
+and backups/progress-<timestamp>.json snapshots (newest 20 kept).
+"""
+import json
+import time
+from pathlib import Path
+
+PROGRESS_DIR = ".shadownovels"
+PROGRESS_FILE = "progress.json"
+BOOKMARKS_FILE = "bookmarks.json"
+HIGHLIGHTS_FILE = "highlights.json"
+BACKUP_DIR = "backups"
+BACKUP_KEEP = 20
+FONTS_DIR = "fonts"
+FONT_TYPES = {
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+}
+FONT_MAX_BYTES = 20 * 1024 * 1024
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def _progress_path(library: Path) -> Path:
+    return library / PROGRESS_DIR / PROGRESS_FILE
+
+
+def load_progress(library: Path) -> dict:
+    path = _progress_path(library)
+    if not path.exists():
+        return {"version": 1, "books": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"version": 1, "books": {}}
+    if not isinstance(data, dict):
+        return {"version": 1, "books": {}}
+    data.setdefault("version", 1)
+    data.setdefault("books", {})
+    if not isinstance(data["books"], dict):
+        data["books"] = {}
+    return data
+
+
+def _snapshot_progress(library: Path) -> None:
+    path = _progress_path(library)
+    if not path.exists():
+        return
+    try:
+        backups = path.parent / BACKUP_DIR
+        backups.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime()) + f"-{_now_ms() % 1000:03d}"
+        dest = backups / f"progress-{stamp}.json"
+        dest.write_bytes(path.read_bytes())
+        files = sorted(backups.glob("progress-*.json"))
+        for old in files[:-BACKUP_KEEP]:
+            old.unlink(missing_ok=True)
+    except Exception:
+        pass
+
+
+def _save_sidecar(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def save_progress(library: Path, data: dict) -> None:
+    _snapshot_progress(library)
+    _save_sidecar(_progress_path(library), data)
+
+
+def _load_sidecar(library: Path, filename: str) -> dict:
+    path = library / PROGRESS_DIR / filename
+    if not path.exists():
+        return {"version": 1, "books": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"version": 1, "books": {}}
+    if not isinstance(data, dict):
+        return {"version": 1, "books": {}}
+    data.setdefault("version", 1)
+    data.setdefault("books", {})
+    if not isinstance(data["books"], dict):
+        data["books"] = {}
+    return data
+
+
+def load_bookmarks(library: Path) -> dict:
+    return _load_sidecar(library, BOOKMARKS_FILE)
+
+
+def save_bookmarks(library: Path, data: dict) -> None:
+    _save_sidecar(library / PROGRESS_DIR / BOOKMARKS_FILE, data)
+
+
+def load_highlights(library: Path) -> dict:
+    path = library / PROGRESS_DIR / HIGHLIGHTS_FILE
+    if not path.exists():
+        return {"version": 1, "highlights": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"version": 1, "highlights": {}}
+    if not isinstance(data, dict):
+        return {"version": 1, "highlights": {}}
+    data.setdefault("version", 1)
+    data.setdefault("highlights", {})
+    if not isinstance(data["highlights"], dict):
+        data["highlights"] = {}
+    return data
+
+
+def save_highlights(library: Path, data: dict) -> None:
+    _save_sidecar(library / PROGRESS_DIR / HIGHLIGHTS_FILE, data)
+
+
+def merge_highlights(current: dict, incoming: dict) -> dict:
+    """Last-write-wins per highlight id. Tombstones (deleted=true) are kept
+    so deletions propagate to other devices."""
+    cur = current.setdefault("highlights", {})
+    for hid, rec in (incoming or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        rec = dict(rec)
+        rec.setdefault("id", hid)
+        prev = cur.get(hid)
+        if isinstance(prev, dict) and int(prev.get("updatedAt", 0)) > int(rec.get("updatedAt", 0)):
+            continue
+        cur[hid] = rec
+    return current
+
+
+def fonts_dir(library: Path) -> Path:
+    return library / PROGRESS_DIR / FONTS_DIR
+
+
+def list_fonts(library: Path) -> list[str]:
+    d = fonts_dir(library)
+    if not d.exists():
+        return []
+    return sorted(p.name for p in d.iterdir() if p.is_file() and p.suffix.lower() in FONT_TYPES)
+
+
+def merge_bookmarks(current: dict, incoming_books: dict) -> dict:
+    cur_books = current.setdefault("books", {})
+    for bid, rec in (incoming_books or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        rec = dict(rec)
+        rec.setdefault("id", bid)
+        prev = cur_books.get(bid)
+        if isinstance(prev, dict) and int(prev.get("updatedAt", 0)) > int(rec.get("updatedAt", 0)):
+            continue
+        merged = dict(prev) if isinstance(prev, dict) else {}
+        merged.update(rec)
+        cur_books[bid] = merged
+    return current
+
+
+def merge_progress(current: dict, incoming: dict) -> dict:
+    # Last-write-wins per book by updatedAt, but preserve unknown fields.
+    # Drop device-specific position fields when the winning record comes from a different device.
+    device_fields = {
+        "pc": {"cfi", "chapterHref"},
+        "phone": {"chapterIndex", "scrollOffset"},
+    }
+    cur_books = current.setdefault("books", {})
+    for bid, rec in (incoming.get("books") or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        prev = cur_books.get(bid)
+        if not isinstance(prev, dict):
+            cur_books[bid] = rec
+            continue
+        rec_ts = int(rec.get("updatedAt", 0))
+        prev_ts = int(prev.get("updatedAt", 0))
+        if rec_ts >= prev_ts:
+            merged = dict(prev)
+            merged.update(rec)  # newer fields win, but keep fields only prev had
+            # If device changed, drop stale position fields from the old device.
+            new_dev = str(merged.get("device") or "")
+            prev_dev = str(prev.get("device") or "")
+            if new_dev and prev_dev and new_dev != prev_dev:
+                for dev, fields in device_fields.items():
+                    if dev != new_dev:
+                        for f in fields:
+                            if f not in rec:
+                                merged.pop(f, None)
+            cur_books[bid] = merged
+        else:
+            # keep prev as winner, but fill any missing fields from rec
+            merged = dict(rec)
+            merged.update(prev)
+            cur_books[bid] = merged
+    return current

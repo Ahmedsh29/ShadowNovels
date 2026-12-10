@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="show_reading_progress">Show Reading Progress</string>
+    <string name="reading_status_title">Reading Status</string>
+
+    <string name="shadow_sync_enabled">PC sync</string>
+    <string name="shadow_sync_enabled_desc">Sync reading position with ShadowNovels PC companion</string>
+    <string name="shadow_pc_sync_url">PC sync URL</string>
+    <string name="shadow_pc_sync_url_desc">http://192.168.x.x:8765</string>
+</resources>

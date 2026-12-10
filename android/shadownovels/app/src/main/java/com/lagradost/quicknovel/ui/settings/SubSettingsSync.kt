@@ -1,0 +1,101 @@
+package com.lagradost.quicknovel.ui.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.foundation.lazy.LazyListScope
+import com.lagradost.quicknovel.R
+import com.lagradost.quicknovel.shadowsync.ShadowSync
+import com.lagradost.quicknovel.shadowsync.ShadowSyncWorker
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+internal fun LazyListScope.subSettingsSyncItems(
+    sharedPrefs: SharedPreferences,
+    context: Context,
+    getBoolean: (String, Boolean) -> Boolean,
+    getInt: (String, Int) -> Int,
+    getString: (String, String) -> String,
+    onPreferenceClick: (String) -> Unit,
+    onPreferenceChange: (String, Any) -> Unit,
+    bump: () -> Unit
+) {
+    item { PreferenceHeader("PC companion") }
+
+    item {
+        SwitchPreferenceCard(
+            title = "PC sync",
+            summary = "Sync reading position and books with the ShadowNovels PC companion over LAN, including automatic sync when connectivity returns",
+            checked = getBoolean("shadow_sync_enabled", false),
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onCheckedChange = { checked ->
+                sharedPrefs.edit().putBoolean("shadow_sync_enabled", checked).apply()
+                if (checked) {
+                    ShadowSyncWorker.schedule(context)
+                    ShadowSyncWorker.enqueueReconnectSync(context)
+                } else {
+                    ShadowSyncWorker.cancel(context)
+                }
+                onPreferenceChange("shadow_sync_enabled", checked)
+                bump()
+            }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
+            title = "PC companion URL",
+            summary = getString("shadow_pc_sync_url", "").ifBlank { "Example: http://192.168.x.x:8765" },
+            iconRes = R.drawable.ic_baseline_language_24,
+            onClick = { onPreferenceClick("shadow_pc_sync_url") }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
+            title = "Scan QR to connect",
+            summary = "Scan the QR code shown on the PC companion",
+            iconRes = R.drawable.ic_baseline_language_24,
+            onClick = { onPreferenceClick("shadow_sync_scan_qr") }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
+            title = "Test PC connection",
+            summary = "Check whether the PC companion is reachable on this network",
+            iconRes = R.drawable.ic_baseline_autorenew_24,
+            onClick = { onPreferenceClick("shadow_sync_test") }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
+            title = "Sync books with PC",
+            summary = "Upload phone EPUBs to the PC and download new PC books (series folders stay a single book)",
+            iconRes = R.drawable.ic_baseline_arrow_downward_24,
+            onClick = { onPreferenceClick("shadow_sync_upload_books") }
+        )
+    }
+
+    item { PreferenceHeader("Status") }
+
+    item {
+        val lastAt = sharedPrefs.getLong(ShadowSync.PREF_LAST_SYNC_AT, 0L)
+        val lastOk = sharedPrefs.getBoolean(ShadowSync.PREF_LAST_SYNC_OK, false)
+        val lastMsg = sharedPrefs.getString(ShadowSync.PREF_LAST_SYNC_MSG, null)
+        val timeText = if (lastAt > 0L) {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastAt))
+        } else null
+        ActionPreferenceCard(
+            title = "Last sync",
+            summary = when {
+                lastMsg == null -> "No sync yet"
+                lastOk -> "OK · $lastMsg" + (timeText?.let { " · $it" } ?: "")
+                else -> "Failed · $lastMsg" + (timeText?.let { " · $it" } ?: "")
+            },
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = {}
+        )
+    }
+}

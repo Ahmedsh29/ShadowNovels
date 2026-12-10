@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/info"
+        app:allowDividerAbove="false">
+
+        <Preference
+            android:title="QuickNovel Dev (LagradOst)"
+            android:icon="@drawable/ic_github_logo"
+            app:summary="https://github.com/LagradOst"
+            app:layout="@layout/setting_tile">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="https://github.com/LagradOst" />
+        </Preference>
+    </PreferenceCategory>
+</PreferenceScreen>

@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/* Newsreader (SIL OFL, self-hosted from Google Fonts variable files). */
+@font-face {
+  font-family: "Newsreader";
+  src: url("/static/fonts/newsreader-400.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/static/fonts/newsreader-400i.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@theme {
+  --color-surface: #131210;
+  --color-panel: #1c1a17;
+  --color-well: #171410;
+  --color-canvas: #100e0c;
+  --color-ink: #efe6d5;
+  --color-muted: #a89e8e;
+  --color-soft: #d7cabb;
+  --color-line: #2e2822;
+  --color-line-deep: #1a1714;
+  --color-accent: #e2552b;
+  --color-accent-hover: #eb6640;
+  --color-accent-deep: #b84520;
+  --color-accent-dim: #8a5a47;
+  --color-on-accent: #1a100b;
+  --color-raised: #241d18;
+  --color-row-hover: #221c17;
+  --color-selected: #29211d;
+  --color-selected-line: #4a382c;
+  --color-track: #2a2520;
+  --color-track-deep: #1d1916;
+  --color-danger-line: #6a332a;
+  --color-danger-surface: #2a1714;
+  --color-danger-ink: #ffd8d2;
+  --text-label: 11px;
+  --tracking-caption: 0.08em;
+  --font-serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #12100d;
+  --panel: #141210;
+  --text: #efe6d5;
+  --muted: #a89e8e;
+  --line: #332d27;
+  --accent: #e2552b;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; background: var(--bg); color: var(--text); }
+body { font-family: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif; }
+button, input, select { font: inherit; }
+code, kbd, pre, .font-mono { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #100f0d; }
+::-webkit-scrollbar-thumb { background: #3a332c; border-radius: 999px; border: 2px solid #100f0d; }
+::-webkit-scrollbar-thumb:hover { background: #5a4a3e; }
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+input[type="checkbox"] { accent-color: var(--accent); }
+
+.epub-container { background: transparent; }
+.viewer-loading {
+  opacity: 0.35;
+  transition: opacity 180ms ease;
+}
+
+/* Reader panel baseline for epub.js iframe container */
+#root .reader-frame,
+#root .epub-view {
+  height: 100%;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(226, 85, 43, 0.35);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1023px) {
+  .mobile-sidebar-open { overflow: hidden; }
+}
+
+/* Library sidebar rail mode (desktop only): covers + expand affordance. */
+.sb-rail-only { display: none; }
+@media (min-width: 1024px) {
+  .sb-rail .sb-full { display: none !important; }
+  .sb-rail .sb-rail-only { display: block; }
+  .sb-rail li > div { justify-content: center; }
+  .sb-rail li button { justify-content: center; }
+  .sb-rail li img { width: 44px; height: 44px; border-radius: 12px; }
+  .sb-rail .sb-head { padding-inline: 8px; justify-content: center; }
+}
+
+/* App grid: animated sidebar width between expanded and rail. */
+.app-grid { display: grid; min-height: 100vh; }
+@media (min-width: 1024px) {
+  .app-grid-open { grid-template-columns: var(--sidebar-w, 320px) minmax(0, 1fr); }
+  .app-grid-rail { grid-template-columns: 72px minmax(0, 1fr); }
+  .app-grid-anim { transition: grid-template-columns 220ms ease; }
+}
+
+@keyframes drawer-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-drawer-in { animation: drawer-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes drawer-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(14px); }
+}
+.anim-drawer-out { animation: drawer-out 200ms cubic-bezier(0.55, 0, 0.55, 0.2) forwards; pointer-events: none; }
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-menu-in { animation: menu-in 140ms ease-out; }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translate(-50%, 6px) scale(0.98); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.anim-pop-in { animation: pop-in 160ms ease-out; }
+
+/* Completion stamp: presses onto the page card once when a book is finished. */
+@keyframes stamp-in {
+  from { opacity: 0.55; transform: rotate(-6deg) scale(1.35); }
+  to { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+.anim-stamp-in { transform: rotate(-6deg); animation: stamp-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Settled stamp (already finished on open, or reduced-motion): same tilt, no press. */
+.stamp-settled { transform: rotate(-6deg); }
+
+::selection { background: var(--color-accent); color: var(--color-on-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drawer-in, .anim-drawer-out, .anim-menu-in, .anim-pop-in, .anim-stamp-in { animation: none; }
+  .app-grid-anim { transition: none; }
+}

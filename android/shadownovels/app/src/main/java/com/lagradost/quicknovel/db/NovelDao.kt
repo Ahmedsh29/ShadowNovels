@@ -1,0 +1,74 @@
+package com.lagradost.quicknovel.db
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface NovelDao {
+    @Query("SELECT * FROM novel")
+    fun getAll(): List<NovelEntity>
+
+    @Query("SELECT * FROM novel")
+    fun getAllAsFlow(): Flow<List<NovelEntity>>
+
+    @Query("SELECT * FROM novel WHERE id = :id LIMIT 1")
+    fun getByIdAsFlow(id: Int): Flow<NovelEntity?>
+
+    @Query("SELECT * FROM novel WHERE id = :id LIMIT 1")
+    fun getById(id: Int): NovelEntity?
+
+    @Query("SELECT * FROM novel WHERE hash = :hash LIMIT 1")
+    fun getByHash(hash: String): NovelEntity?
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0")
+    fun getAllBookmarksAsFlow(): Flow<List<NovelEntity>>
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0 ORDER BY name COLLATE NOCASE ASC")
+    fun getBookmarksSortedAlphabetical(): List<NovelEntity>
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0 ORDER BY name COLLATE NOCASE DESC")
+    fun getBookmarksSortedAlphabeticalDesc(): List<NovelEntity>
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0 ORDER BY COALESCE(lastDownloaded, 0) DESC")
+    fun getBookmarksSortedLastDownloaded(): List<NovelEntity>
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0 ORDER BY COALESCE(lastDownloaded, 0) ASC")
+    fun getBookmarksSortedLastDownloadedAsc(): List<NovelEntity>
+
+    @Query("SELECT * FROM novel WHERE bookmarkType IS NOT NULL AND bookmarkType != 0 AND name LIKE :queryPattern")
+    fun getBookmarksFiltered(queryPattern: String): List<NovelEntity>
+
+    @Query("UPDATE novel SET bookmarkType = :type WHERE id = :id")
+    fun updateBookmarkType(id: Int, type: Int?)
+
+    @Query("UPDATE novel SET name = :name WHERE id = :id")
+    fun updateName(id: Int, name: String)
+
+    @Query("UPDATE novel SET posterUrl = :posterUrl WHERE id = :id")
+    fun updatePosterUrl(id: Int, posterUrl: String?)
+
+    @Query("UPDATE novel SET filePath = :filePath WHERE id = :id")
+    fun updateFilePath(id: Int, filePath: String?)
+
+    @Query("UPDATE novel SET downloadStatus = :status, downloadProgress = :progress, downloadTotal = :total WHERE id = :id")
+    fun updateDownloadProgress(id: Int, status: Int?, progress: Long?, total: Long?)
+
+    @Query("UPDATE novel SET downloadStatus = NULL, downloadProgress = NULL, downloadTotal = NULL, filePath = NULL, lastDownloaded = NULL WHERE id = :id")
+    fun resetDownloadData(id: Int)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insert(novel: NovelEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertAll(novels: List<NovelEntity>)
+
+    @Delete
+    fun delete(novel: NovelEntity)
+
+    @Query("DELETE FROM novel WHERE id = :id")
+    fun deleteById(id: Int)
+}

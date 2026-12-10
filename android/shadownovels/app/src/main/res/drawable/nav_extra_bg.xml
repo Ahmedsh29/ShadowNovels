@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PRESS settings control: a square with a hairline edge, sitting on the bar. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/whiteRipple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/transparent" />
+            <corners android:radius="4dp" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/pressHairline" />
+        </shape>
+    </item>
+</ripple>

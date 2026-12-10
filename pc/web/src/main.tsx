@@ -1,0 +1,286 @@
+import React, { useEffect, useState } from "react";
+import ReactDOM from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { App } from "./App";
+import "./styles.css";
+
+export type Book = { name: string; id: string; size: number; mtimeMs: number; title?: string | null; author?: string | null; hasCover?: boolean };
+export type BookmarkRec = { id: string; name: string; bookmarkType: number; updatedAt?: number; device?: string };
+export type BookmarksPayload = { version: number; books: Record<string, BookmarkRec> };
+export type ChapterHit = { name: string; id: string; bookTitle: string; chapter: string; href: string };
+export type ProgressRec = {
+  id: string;
+  name: string;
+  percent?: number;
+  cfi?: string | null;
+  chapterHref?: string | null;
+  chapterIndex?: number | null;
+  scrollOffset?: number | null;
+  intraPercent?: number | null;
+  updatedAt?: number;
+  device?: string;
+};
+export type ProgressPayload = { version: number; books: Record<string, ProgressRec> };
+export type BooksResponse = { books: Book[]; progress: ProgressPayload };
+export type InfoResponse = { name: string; version: string; port: number; urls: string[] };
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
+});
+
+async function asJson<T>(r: Response): Promise<T> {
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  return (await r.json()) as T;
+}
+
+export const api = {
+  books: () => fetch("/api/books").then((r) => asJson<BooksResponse>(r)),
+  progress: () => fetch("/api/progress").then((r) => asJson<ProgressPayload>(r)),
+  info: () => fetch("/api/info").then((r) => asJson<InfoResponse>(r)),
+  bookmarks: () => fetch("/api/bookmarks").then((r) => asJson<BookmarksPayload>(r)),
+  saveBookmarks: (records: BookmarkRec[]) =>
+    fetch("/api/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookmarks: records }),
+    }).then((r) => asJson<BookmarksPayload>(r)),
+  deleteBook: (name: string) =>
+    fetch(`/api/book?name=${encodeURIComponent(name)}`, { method: "DELETE" }).then((r) => asJson<{ ok: boolean; name: string; id: string }>(r)),
+  searchChapters: (q: string) =>
+    fetch(`/api/search?q=${encodeURIComponent(q)}`).then((r) => asJson<{ results: ChapterHit[] }>(r)),
+  progressBackup: async (): Promise<Blob> => {
+    const r = await fetch("/api/progress/backup/latest");
+    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    return r.blob();
+  },
+  restoreProgress: (payload: unknown) =>
+    fetch("/api/progress/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).then((r) => asJson<ProgressPayload>(r)),
+  saveProgress: (book: ProgressRec) =>
+    fetch("/api/progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ book }),
+    }).then((r) => asJson<ProgressPayload>(r)),
+  highlights: () => fetch("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
+  saveHighlights: (records: HighlightRec[]) =>
+    fetch("/api/highlights", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ highlights: records }),
+    }).then((r) => asJson<HighlightsPayload>(r)),
+  upload: async (file: File) => {
+    const r = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/epub+zip" },
+      body: file,
+    });
+    return asJson<{ ok: boolean; name: string; size: number }>(r);
+  },
+  fonts: () => fetch("/api/fonts").then((r) => asJson<{ fonts: string[] }>(r)),
+  uploadFont: async (file: File) => {
+    const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      body: file,
+    });
+    return asJson<{ ok: boolean; name: string; size: number }>(r);
+  },
+};
+
+export function pctValue(rec?: ProgressRec | null): number {
+  if (!rec || typeof rec.percent !== "number") return 0;
+  return Math.max(0, Math.min(100, Math.round(rec.percent * 100)));
+}
+/** Display label that keeps early progress visible: 0.29% at chapter 9 of 3573, not a misleading 0%. */
+export function pctLabel(rec?: Pick<ProgressRec, "percent"> | null): string {
+  if (!rec || typeof rec.percent !== "number") return "0%";
+  const p = Math.max(0, Math.min(100, rec.percent * 100));
+  if (p === 0) return "0%";
+  if (p < 1) return `${parseFloat(p.toFixed(2))}%`;
+  if (p < 10) return `${parseFloat(p.toFixed(1))}%`;
+  return `${Math.round(p)}%`;
+}
+export function bookLabel(name: string): string {
+  const base = name.split("/").pop() || name;
+  return base.replace(/\.epub$/i, "");
+}
+
+/** Client mirror of the server's filename slug (duplicate detection). */
+export function bookSlug(name: string): string {
+  const base = name.split("/").pop() || name;
+  return base.replace(/\.epub$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "book";
+}
+export function fmtWhen(ts?: number): string | null { return ts ? new Date(ts).toLocaleString() : null; }
+export function recMeta(rec?: ProgressRec | null): string {
+  if (!rec) return "Not started";
+  return [pctLabel(rec), rec.device && rec.device !== "pc" ? rec.device : null].filter(Boolean).join(" · ");
+}
+
+export type HighlightRec = {
+  id: string;
+  bookId: string;
+  name?: string;
+  chapterHref?: string | null;
+  cfi: string;
+  text: string;
+  note?: string;
+  color?: string;
+  createdAt?: number;
+  updatedAt?: number;
+  device?: string;
+  deleted?: boolean;
+};
+export type HighlightsPayload = { version: number; highlights: Record<string, HighlightRec> };
+
+export type SidebarMode = "open" | "rail";
+export const SIDEBAR_WIDTH_DEFAULT = 320;
+export const SIDEBAR_WIDTH_MIN = 240;
+export const SIDEBAR_WIDTH_MAX = 520;
+export type PinnedDrawer = "none" | "toc" | "appearance";
+export type ReaderPrefs = {
+  theme: "paper" | "sepia" | "dark"; fontSize: number; lineHeight: number; width: number;
+  sidebarMode: SidebarMode; sidebarWidth: number; pinnedDrawer: PinnedDrawer; autoHideChrome: boolean;
+  spread: boolean; fontFamily: string;
+};
+export const defaultPrefs: ReaderPrefs = {
+  theme: "paper", fontSize: 19, lineHeight: 1.75, width: 860,
+  sidebarMode: "open", sidebarWidth: SIDEBAR_WIDTH_DEFAULT, pinnedDrawer: "none", autoHideChrome: true,
+  spread: false, fontFamily: "serif",
+};
+export const PREFS_KEY = "shadownovels.reader.prefs";
+export function loadPrefs(): ReaderPrefs {
+  try {
+    const p = { ...defaultPrefs, ...(JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") as Partial<ReaderPrefs>) };
+    if (p.sidebarMode !== "open" && p.sidebarMode !== "rail") p.sidebarMode = "open";
+    p.sidebarWidth = typeof p.sidebarWidth === "number" && Number.isFinite(p.sidebarWidth) ? clamp(Math.round(p.sidebarWidth), SIDEBAR_WIDTH_MIN, SIDEBAR_WIDTH_MAX) : SIDEBAR_WIDTH_DEFAULT;
+    return p;
+  }
+  catch { return { ...defaultPrefs }; }
+}
+export function savePrefs(prefs: ReaderPrefs): void { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+
+/**
+ * Keeps a panel mounted for its exit animation: `closing` is true during the
+ * 200ms drawer-out run, then the panel unmounts. Reduced-motion users get an
+ * instant unmount (the CSS animation is disabled for them too).
+ */
+export function useAnimatedOpen(open: boolean, duration = 200): { mounted: boolean; closing: boolean } {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (open) { setMounted(true); setClosing(false); return; }
+    if (!mounted) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { setMounted(false); return; }
+    setClosing(true);
+    const timer = window.setTimeout(() => { setMounted(false); setClosing(false); }, duration);
+    return () => window.clearTimeout(timer);
+  }, [open, mounted, duration]);
+  return { mounted, closing };
+}
+
+export function subscribeEvents(onProgress: () => void, onBooks: () => void, onBookmarks?: () => void, onHighlights?: () => void): () => void {
+  let es: EventSource | null = null;
+  let closed = false;
+  let timer: number | null = null;
+  const connect = () => {
+    if (closed) return;
+    es = new EventSource("/api/events");
+    es.addEventListener("progress", onProgress);
+    es.addEventListener("books", onBooks);
+    if (onBookmarks) es.addEventListener("bookmarks", onBookmarks);
+    if (onHighlights) es.addEventListener("highlights", onHighlights);
+    es.onerror = () => {
+      es?.close();
+      if (!closed) timer = window.setTimeout(connect, 3000);
+    };
+  };
+  connect();
+  return () => {
+    closed = true;
+    if (timer) window.clearTimeout(timer);
+    es?.close();
+  };
+}
+
+export function pickBestUrl(info?: InfoResponse): string {
+  if (!info) return window.location.origin;
+  const urls = info.urls || [];
+  const nonLocal = urls.find((u) => !u.includes("127.0.0.1") && !u.includes("localhost"));
+  return nonLocal || urls[0] || window.location.origin;
+}
+
+export type SortMode = "recent" | "title" | "progress";
+export type ShelfFilter = "all" | "reading" | "finished" | "notstarted" | "bookmarked";
+export function sortBooks(books: Book[], progress: Record<string, ProgressRec>, q: string, mode: SortMode, filter: ShelfFilter = "all", bookmarks?: Record<string, BookmarkRec>): Array<Book & { rec?: ProgressRec }> {
+  const query = q.trim().toLowerCase();
+  let items = books.map((b) => ({ ...b, rec: progress[b.id] }));
+  if (query) items = items.filter((b) => bookLabel(b.name).toLowerCase().includes(query) || b.name.toLowerCase().includes(query) || (b.title || "").toLowerCase().includes(query) || (b.author || "").toLowerCase().includes(query));
+  if (filter === "reading") items = items.filter((b) => { const p = pctValue(b.rec); return p > 0 && p < 100; });
+  else if (filter === "finished") items = items.filter((b) => pctValue(b.rec) >= 100);
+  else if (filter === "notstarted") items = items.filter((b) => !b.rec || pctValue(b.rec) === 0);
+  else if (filter === "bookmarked") items = items.filter((b) => Boolean(bookmarks?.[b.id]?.bookmarkType));
+  items.sort((a, b) => {
+    if (mode === "title") return bookLabel(a.name).localeCompare(bookLabel(b.name));
+    if (mode === "progress") return pctValue(b.rec) - pctValue(a.rec) || (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0);
+    return (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0) || bookLabel(a.name).localeCompare(bookLabel(b.name));
+  });
+  return items;
+}
+
+export function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
+export function makeProgressRecord(
+  book: Book,
+  cfi: string | null,
+  percent: number,
+  href: string | null,
+  chapterIndex: number | null = null,
+  exact?: { scrollOffset: number; intraPercent: number } | null,
+): ProgressRec {
+  return {
+    id: book.id,
+    name: book.name,
+    cfi,
+    percent: clamp(percent, 0, 1),
+    chapterHref: href,
+    chapterIndex,
+    scrollOffset: exact?.scrollOffset ?? null,
+    intraPercent: exact?.intraPercent ?? null,
+    updatedAt: Date.now(),
+    device: "pc",
+  };
+}
+
+export function statusFromError(e: unknown): string {
+  if (e instanceof Error && e.message) return e.message;
+  return "Something went wrong";
+}
+
+export function isEditableTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
+export function connectionLabel(online: boolean, lastEventAt: number | null): string {
+  if (!online) return "Offline";
+  if (!lastEventAt) return "Connected";
+  const seconds = Math.floor((Date.now() - lastEventAt) / 1000);
+  if (seconds < 10) return "Live";
+  return `Live ${seconds}s ago`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
+  </React.StrictMode>,
+);

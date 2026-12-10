@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Ahmedsh29
+#
+# This file is part of ShadowNovels.
+#
+# ShadowNovels is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the
+# Free Software Foundation, version 3 of the License.
+#
+# ShadowNovels is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with ShadowNovels. If not, see <https://www.gnu.org/licenses/>.
+
+"""ShadowNovels PC companion: EPUB reader + LAN-synced progress.
+
+Serves a local web reader for EPUBs in a library folder and stores reading
+progress in a JSON sidecar that the phone app can sync over LAN.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import mimetypes
+import os
+import posixpath
+import re
+import socket
+import sys
+import threading
+import time
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+try:
+    from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
+    from syncstore import (
+        BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
+        list_fonts, load_bookmarks, load_highlights, load_progress, merge_bookmarks, merge_highlights,
+        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
+    )
+except ImportError:  # running as pc.shadownovels from the repo root
+    from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
+    from pc.syncstore import (
+        BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
+        list_fonts, load_bookmarks, load_highlights, load_progress, merge_bookmarks, merge_highlights,
+        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
+    )
+
+LIB_DEFAULT = Path.home() / "Books" / "Novels"
+HOST_DEFAULT = "0.0.0.0"  # LAN-accessible so the phone can sync
+PORT_DEFAULT = 8765
+
+_lock = threading.Lock()
+_sse_lock = threading.Lock()
+_sse_write_lock = threading.Lock()
+_sse_clients: list[BaseHTTPRequestHandler] = []
+
+
+def _sse_publish(event: str, data: dict) -> None:
+    payload = f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8")
+    dead: list[BaseHTTPRequestHandler] = []
+    with _sse_lock:
+        clients = list(_sse_clients)
+    with _sse_write_lock:
+        for h in clients:
+            try:
+                h.wfile.write(payload)
+                h.wfile.flush()
+            except Exception:
+                dead.append(h)
+    if dead:
+        with _sse_lock:
+            for h in dead:
+                if h in _sse_clients:
+                    _sse_clients.remove(h)
+
+
+def _is_cgnat(ip: str) -> bool:
+    # 100.64.0.0/10 is carrier-grade NAT space, used by Tailscale/VPN overlays.
+    # Sync is LAN-only by design, so never advertise those addresses.
+    parts = ip.split(".")
+    return len(parts) == 4 and parts[0] == "100" and parts[1].isdigit() and 64 <= int(parts[1]) <= 127
+
+
+def _candidate_urls(port: int) -> list[str]:
+    urls = [f"http://127.0.0.1:{port}"]
+    try:
+        host = socket.gethostname()
+        for info in socket.getaddrinfo(host, None, family=socket.AF_INET):
+            ip = info[4][0]
+            if ip.startswith("127.") or _is_cgnat(ip):
+                continue
+            url = f"http://{ip}:{port}"
+            if url not in urls:
+                urls.append(url)
+    except Exception:
+        pass
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if _is_cgnat(ip):
+            return urls
+        url = f"http://{ip}:{port}"
+        if url not in urls:
+            urls.insert(1, url)
+    except Exception:
+        pass
+    return urls
+
+
+def _safe_name(name: str) -> str:
+    name = os.path.basename(name)
+    if not name or name in {".", ".."}:
+        raise ValueError("bad name")
+    return name
+
+
+def _safe_relpath(name: str) -> str:
+    """Library-relative posix path for books in subfolders (series)."""
+    name = name.replace("\\", "/")
+    parts = [seg for seg in name.split("/") if seg not in ("", ".")]
+    if not parts or any(seg == ".." for seg in parts):
+        raise ValueError("bad path")
+    return "/".join(parts)
+
+
+def _book_id(name: str) -> str:
+    # Stable id across devices: normalized filename.
+    base = _safe_name(name)
+    stem = re.sub(r"\.epub$", "", base, flags=re.I)
+    return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or "book"
+
+
+
+def list_books(library: Path) -> list[dict]:
+    library.mkdir(parents=True, exist_ok=True)
+    books = []
+    for p in sorted(library.rglob("*.epub")):
+        rel_parts = p.relative_to(library).parts
+        if any(part.startswith(".") for part in rel_parts[:-1]):
+            continue
+        st = p.stat()
+        meta = book_meta(p)
+        books.append(
+            {
+                "name": p.relative_to(library).as_posix(),
+                "id": _book_id(p.name),
+                "size": st.st_size,
+                "mtimeMs": int(st.st_mtime * 1000),
+                "title": meta.get("title") or None,
+                "author": meta.get("author") or None,
+                "hasCover": bool(meta.get("cover")),
+            }
+        )
+    return books
+
+
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+WEB_DIST_DIR = Path(__file__).resolve().parent / "web" / "dist"
+VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
+
+
+def html_page() -> str:
+    for index in (WEB_DIST_DIR / "index.html", STATIC_DIR / "index.html"):
+        if index.exists():
+            return index.read_text(encoding="utf-8")
+    return "<h1>ShadowNovels</h1><p>Missing pc/web/dist/index.html. Run the web build.</p>"
+
+
+
+class Handler(BaseHTTPRequestHandler):
+    library: Path = LIB_DEFAULT
+
+    def log_message(self, fmt: str, *args: object) -> None:
+        sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+    def _send(self, status: int, body: bytes, ctype: str = "application/json; charset=utf-8", cache: str | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", cache or "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: int, obj: object) -> None:
+        self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
+
+    def _content_length(self) -> int:
+        try:
+            return max(0, int(self.headers.get("Content-Length", "0")))
+        except ValueError:
+            return -1
+
+    def _read_json(self) -> dict:
+        n = self._content_length()
+        if n < 0:
+            raise ValueError("bad Content-Length")
+        raw = self.rfile.read(n) if n > 0 else b"{}"
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("json body must be object")
+        return data
+
+    def do_GET(self) -> None:  # noqa: N802
+        u = urlsplit(self.path)
+        path = posixpath.normpath(unquote(u.path))
+        qs = parse_qs(u.query)
+        if path == "/":
+            body = html_page().encode("utf-8")
+            return self._send(HTTPStatus.OK, body, "text/html; charset=utf-8")
+        if path == "/api/info":
+            port = self.server.server_address[1]
+            return self._json(HTTPStatus.OK, {"name": "ShadowNovels PC", "version": "1", "port": port, "urls": _candidate_urls(port)})
+        if path == "/api/events":
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            with _sse_lock:
+                _sse_clients.append(self)
+            try:
+                self.wfile.write(b": connected\n\n")
+                self.wfile.flush()
+                while True:
+                    time.sleep(15)
+                    self.wfile.write(b": keepalive\n\n")
+                    self.wfile.flush()
+            except Exception:
+                pass
+            finally:
+                with _sse_lock:
+                    if self in _sse_clients:
+                        _sse_clients.remove(self)
+            return
+        if path == "/api/books":
+            with _lock:
+                books = list_books(self.library)
+                prog = load_progress(self.library)
+            return self._json(HTTPStatus.OK, {"books": books, "progress": prog})
+        if path == "/api/progress":
+            with _lock:
+                prog = load_progress(self.library)
+            return self._json(HTTPStatus.OK, prog)
+        if path == "/api/progress/backup/latest":
+            backups = sorted((self.library / PROGRESS_DIR / BACKUP_DIR).glob("progress-*.json"))
+            latest = backups[-1] if backups else None
+            if latest is None:
+                with _lock:
+                    return self._json(HTTPStatus.OK, load_progress(self.library))
+            return self._send(HTTPStatus.OK, latest.read_bytes(), "application/json; charset=utf-8")
+        if path == "/api/bookmarks":
+            with _lock:
+                return self._json(HTTPStatus.OK, load_bookmarks(self.library))
+        if path == "/api/highlights":
+            with _lock:
+                return self._json(HTTPStatus.OK, load_highlights(self.library))
+        if path == "/api/fonts":
+            return self._json(HTTPStatus.OK, {"fonts": list_fonts(self.library)})
+        if path.startswith("/api/fonts/"):
+            name = path.removeprefix("/api/fonts/")
+            if "/" in name or "\\" in name or Path(name).suffix.lower() not in FONT_TYPES:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            p = (fonts_dir(self.library) / name).resolve()
+            if not str(p).startswith(str(fonts_dir(self.library).resolve()) + os.sep) or not p.is_file():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            data = p.read_bytes()
+            ctype = FONT_TYPES.get(p.suffix.lower(), "application/octet-stream")
+            return self._send(HTTPStatus.OK, data, ctype, cache="public, max-age=86400")
+        if path == "/api/search":
+            q = (qs.get("q") or [""])[0].strip().lower()
+            if len(q) < 2:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "query too short"})
+            results: list[dict] = []
+            with _lock:
+                for p in sorted(self.library.rglob("*.epub")):
+                    if any(part.startswith(".") for part in p.relative_to(self.library).parts[:-1]):
+                        continue
+                    meta = book_meta(p)
+                    toc = book_toc(p)
+                    for entry in toc:
+                        if q in entry["chapter"].lower():
+                            results.append({
+                                "name": p.relative_to(self.library).as_posix(),
+                                "id": _book_id(p.name),
+                                "bookTitle": meta.get("title") or p.name,
+                                "chapter": entry["chapter"],
+                                "href": entry["href"],
+                            })
+                            if len(results) >= 100:
+                                break
+                    if len(results) >= 100:
+                        break
+            return self._json(HTTPStatus.OK, {"results": results})
+        if path == "/api/cover":
+            name = (qs.get("name") or [""])[0]
+            try:
+                name = _safe_relpath(name)
+            except ValueError:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad name"})
+            p = (self.library / name).resolve()
+            if not str(p).startswith(str(self.library.resolve()) + os.sep) or not p.exists():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            cover = book_cover(p)
+            if cover is None:
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "no cover"})
+            data, ctype = cover
+            return self._send(HTTPStatus.OK, data, ctype, cache="public, max-age=86400")
+        if path == "/api/book":
+            name = (qs.get("name") or [""])[0]
+            try:
+                name = _safe_relpath(name)
+            except ValueError:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad name"})
+            p = (self.library / name).resolve()
+            if not str(p).startswith(str(self.library.resolve()) + os.sep) or not p.exists():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            data = p.read_bytes()
+            ctype = mimetypes.guess_type(p.name)[0] or "application/epub+zip"
+            return self._send(HTTPStatus.OK, data, ctype)
+        if path.startswith("/vendor/"):
+            name = path.removeprefix("/vendor/")
+            if "/" in name or "\\" in name or not name.endswith(".js"):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            p = (VENDOR_DIR / name).resolve()
+            if not str(p).startswith(str(VENDOR_DIR.resolve()) + os.sep) or not p.is_file():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            data = p.read_bytes()
+            ctype = mimetypes.guess_type(p.name)[0] or "application/javascript; charset=utf-8"
+            return self._send(HTTPStatus.OK, data, ctype)
+        if path.startswith("/assets/"):
+            name = path.removeprefix("/assets/")
+            if not name or any(part in {"..", ""} for part in name.split("/")) or "\\" in name:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            p = (WEB_DIST_DIR / "assets" / name).resolve()
+            if not str(p).startswith(str((WEB_DIST_DIR / "assets").resolve()) + os.sep) or not p.is_file():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            data = p.read_bytes()
+            ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+            return self._send(HTTPStatus.OK, data, ctype)
+        if path.startswith("/static/"):
+            name = path.removeprefix("/static/")
+            if not name or any(part in {"..", ""} for part in name.split("/")) or "\\" in name:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            allowed = {".css", ".js", ".svg", ".png", ".woff2", ".html", ".ico"}
+            suffix = Path(name).suffix.lower()
+            if suffix not in allowed:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            p = (STATIC_DIR / name).resolve()
+            if not str(p).startswith(str(STATIC_DIR.resolve()) + os.sep) or not p.is_file():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            data = p.read_bytes()
+            ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+            return self._send(HTTPStatus.OK, data, ctype)
+        return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        u = urlsplit(self.path)
+        path = posixpath.normpath(unquote(u.path))
+        if path == "/api/upload":
+            name = (parse_qs(u.query).get("name") or [""])[0]
+            try:
+                name = _safe_name(name)
+            except ValueError:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad name"})
+            if not name.lower().endswith(".epub"):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "only .epub allowed"})
+            n = self._content_length()
+            if n < 0:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad Content-Length"})
+            data = self.rfile.read(n) if n > 0 else b""
+            if not data:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "empty body"})
+            # Identical content under a new filename is still the same book:
+            # phones upload by title, which differs from the library filename.
+            incoming_hash = hashlib.sha256(data).hexdigest()
+            for existing in self.library.rglob("*.epub"):
+                rel_parts = existing.relative_to(self.library).parts
+                if any(part.startswith(".") for part in rel_parts[:-1]):
+                    continue
+                try:
+                    if existing.stat().st_size != len(data):
+                        continue
+                    if hashlib.sha256(existing.read_bytes()).hexdigest() == incoming_hash:
+                        rel = existing.relative_to(self.library).as_posix()
+                        return self._json(HTTPStatus.OK, {"ok": True, "name": rel, "size": len(data), "duplicate": True})
+                except OSError:
+                    continue
+            dest = (self.library / name).resolve()
+            if not str(dest).startswith(str(self.library.resolve()) + os.sep):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad path"})
+            tmp = dest.with_suffix(".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+            _sse_publish("books", {"name": name, "size": len(data)})
+            return self._json(HTTPStatus.OK, {"ok": True, "name": name, "size": len(data)})
+        if path == "/api/fonts":
+            name = (parse_qs(u.query).get("name") or [""])[0]
+            suffix = Path(name).suffix.lower()
+            if "/" in name or "\\" in name or suffix not in FONT_TYPES:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad font name"})
+            n = self._content_length()
+            if n < 0 or n > FONT_MAX_BYTES:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad Content-Length"})
+            data = self.rfile.read(n) if n > 0 else b""
+            if not data:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "empty body"})
+            dest_dir = fonts_dir(self.library)
+            dest_dir.mkdir(parents=True, exist_ok=True)
+            dest = dest_dir / name
+            tmp = dest.with_suffix(dest.suffix + ".tmp")
+            tmp.write_bytes(data)
+            tmp.replace(dest)
+            return self._json(HTTPStatus.OK, {"ok": True, "name": name, "size": len(data)})
+        if path == "/api/highlights":
+            try:
+                incoming = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            records = incoming.get("highlights")
+            incoming_recs: dict = {}
+            if isinstance(records, list):
+                for rec in records:
+                    if isinstance(rec, dict):
+                        incoming_recs[str(rec.get("id") or "")] = rec
+            elif isinstance(records, dict):
+                incoming_recs = {str(k): v for k, v in records.items() if isinstance(v, dict)}
+            elif isinstance(incoming.get("highlight"), dict):
+                rec = incoming["highlight"]
+                incoming_recs[str(rec.get("id") or "")] = rec
+            incoming_recs = {k: v for k, v in incoming_recs.items() if k}
+            if not incoming_recs:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "highlights payload must carry records with ids"})
+            for rec in incoming_recs.values():
+                rec.setdefault("updatedAt", now_ms())
+                rec.setdefault("device", "pc")
+            with _lock:
+                cur = load_highlights(self.library)
+                merged = merge_highlights(cur, incoming_recs)
+                save_highlights(self.library, merged)
+            _sse_publish("highlights", {"highlights": merged.get("highlights", {})})
+            return self._json(HTTPStatus.OK, merged)
+        if path == "/api/bookmarks":
+            try:
+                incoming = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            incoming_books = incoming.get("books")
+            records = incoming.get("bookmarks")
+            if isinstance(records, list):
+                incoming_books = {}
+                for rec in records:
+                    if isinstance(rec, dict):
+                        bid = str(rec.get("id") or _book_id(str(rec.get("name") or "book")))
+                        incoming_books[bid] = rec
+            if not isinstance(incoming_books, dict):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bookmarks payload must carry books or bookmarks"})
+            with _lock:
+                cur = load_bookmarks(self.library)
+                merged = merge_bookmarks(cur, incoming_books)
+                save_bookmarks(self.library, merged)
+            _sse_publish("bookmarks", {"books": merged.get("books", {})})
+            return self._json(HTTPStatus.OK, merged)
+        if path == "/api/progress/restore":
+            try:
+                incoming = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            books_in = incoming.get("books")
+            if not isinstance(books_in, dict):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "restore payload must carry a books object"})
+            clean = {str(k): v for k, v in books_in.items() if isinstance(v, dict)}
+            with _lock:
+                merged = {"version": 1, "books": clean}
+                save_progress(self.library, merged)
+            _sse_publish("progress", {"books": merged.get("books", {})})
+            return self._json(HTTPStatus.OK, merged)
+        if path != "/api/progress":
+            return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        try:
+            incoming = self._read_json()
+        except Exception as e:
+            return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+        with _lock:
+            cur = load_progress(self.library)
+            # Accept either a full progress payload or a single-book update.
+            if "book" in incoming and isinstance(incoming["book"], dict):
+                rec = incoming["book"]
+                bid = str(rec.get("id") or _book_id(str(rec.get("name") or "book")))
+                rec.setdefault("id", bid)
+                rec.setdefault("updatedAt", now_ms())
+                rec.setdefault("device", "pc")
+                incoming = {"version": 1, "books": {bid: rec}}
+            merged = merge_progress(cur, incoming)
+            save_progress(self.library, merged)
+        _sse_publish("progress", {"books": merged.get("books", {})})
+        return self._json(HTTPStatus.OK, merged)
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        u = urlsplit(self.path)
+        path = posixpath.normpath(unquote(u.path))
+        if path != "/api/book":
+            return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        name = (parse_qs(u.query).get("name") or [""])[0]
+        try:
+            name = _safe_relpath(name)
+        except ValueError:
+            return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad name"})
+        if not name.lower().endswith(".epub"):
+            return self._json(HTTPStatus.BAD_REQUEST, {"error": "only .epub allowed"})
+        p = (self.library / name).resolve()
+        if not str(p).startswith(str(self.library.resolve()) + os.sep) or not p.exists():
+            return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        bid = _book_id(name)
+        merged_prog = None
+        with _lock:
+            p.unlink()
+            prog = load_progress(self.library)
+            if bid in prog.get("books", {}):
+                del prog["books"][bid]
+                save_progress(self.library, prog)
+                merged_prog = prog
+            bm = load_bookmarks(self.library)
+            if bid in bm.get("books", {}):
+                del bm["books"][bid]
+                save_bookmarks(self.library, bm)
+        invalidate_epub_cache(p)
+        _sse_publish("books", {"name": name, "deleted": True})
+        if merged_prog is not None:
+            _sse_publish("progress", {"books": merged_prog.get("books", {})})
+        return self._json(HTTPStatus.OK, {"ok": True, "name": name, "id": bid})
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="ShadowNovels PC companion reader")
+    ap.add_argument("--library", default=str(LIB_DEFAULT), help="Folder with .epub files")
+    ap.add_argument("--host", default=HOST_DEFAULT)
+    ap.add_argument("--port", type=int, default=PORT_DEFAULT)
+    args = ap.parse_args(argv)
+    library = Path(args.library).expanduser().resolve()
+    library.mkdir(parents=True, exist_ok=True)
+    Handler.library = library
+    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"ShadowNovels PC reader: http://{args.host}:{args.port}")
+    print(f"Library: {library}")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
