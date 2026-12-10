@@ -1,0 +1,753 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
+    <issue id="MissingPermission" message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`" errorLine1="                    notify(id, builder.build())" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/BookDownloaderSupport.kt" line="386" column="21" />
+    </issue>
+    <issue id="MissingPermission" message="Missing permissions required by Vibrator.vibrate: android.permission.VIBRATE" errorLine1="                    vibrator.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK))" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/sync/MetadataExtractionWorker.kt" line="116" column="21" />
+    </issue>
+    <issue id="MissingPermission" message="Missing permissions required by Vibrator.vibrate: android.permission.VIBRATE" errorLine1="                    vibrator.vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_DOUBLE_CLICK))" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/sync/MetadataExtractionWorker.kt" line="118" column="21" />
+    </issue>
+    <issue id="MissingPermission" message="Missing permissions required by Vibrator.vibrate: android.permission.VIBRATE" errorLine1="                vibrator.vibrate(if (success) 50L else 150L)" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/sync/MetadataExtractionWorker.kt" line="121" column="17" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24, or core library desugaring (current min is 21): `java.util.concurrent.ConcurrentHashMap#newKeySet`" errorLine1="        var providersActive = ConcurrentHashMap.newKeySet&lt;String&gt;()" errorLine2="                                                ~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/APIRepository.kt" line="41" column="49" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24, or core library desugaring (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#add`" errorLine1="                    com.lagradost.quicknovel.APIRepository.providersActive.add(api.name)" errorLine2="                                                                           ~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/util/Apis.kt" line="75" column="76" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24, or core library desugaring (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#add`" errorLine1="                com.lagradost.quicknovel.APIRepository.providersActive.add(api.name)" errorLine2="                                                                       ~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/util/Apis.kt" line="85" column="72" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24 (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#isEmpty`" errorLine1="            return if (active.isEmpty()) {" errorLine2="                              ~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/util/Apis.kt" line="110" column="31" />
+    </issue>
+    <issue id="NewApi" message="Implicit cast from `KeySetView` to `Iterable` requires API level 24 (current min is 21)" errorLine1="                active.mapNotNull { name -&gt; apiRepositoryCache[name] }" errorLine2="                ~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/util/Apis.kt" line="113" column="17" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24 (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#clear`" errorLine1="            providersActive.clear()" errorLine2="                            ~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/settings/BaseSettingsHelpers.kt" line="110" column="29" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24, or core library desugaring (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#addAll`" errorLine1="            providersActive.addAll(settings)" errorLine2="                            ~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/settings/BaseSettingsHelpers.kt" line="111" column="29" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 23 (current min is 21): `android.view.View#setOnScrollChangeListener`" errorLine1="                scrollable.setOnScrollChangeListener { _, _, scrollY, _, _ -&gt;" errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/util/GlassHeaderHelper.kt" line="65" column="28" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24 (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#clear`" errorLine1="        providersActive.clear()" errorLine2="                        ~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/MainActivityPreview.kt" line="284" column="25" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 24, or core library desugaring (current min is 21): `java.util.concurrent.ConcurrentHashMap.KeySetView#addAll`" errorLine1="        providersActive.addAll(apiNames)" errorLine2="                        ~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/MainActivityPreview.kt" line="285" column="25" />
+    </issue>
+    <issue id="NewApi" message="`android:windowSplashScreenBackground` requires API level 31 (current min is 21)" errorLine1="        &lt;item name=&quot;android:windowSplashScreenBackground&quot;&gt;@color/pressInk&lt;/item&gt;" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/styles.xml" line="73" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:windowSplashScreenAnimatedIcon` requires API level 31 (current min is 21)" errorLine1="        &lt;item name=&quot;android:windowSplashScreenAnimatedIcon&quot;&gt;@mipmap/ic_launcher_foreground&lt;/item&gt;" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/styles.xml" line="75" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:paddingHorizontal` requires API level 26 (current min is 21)" errorLine1="        &lt;item name=&quot;android:paddingHorizontal&quot;&gt;20dp&lt;/item&gt;" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/styles.xml" line="410" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:paddingVertical` requires API level 26 (current min is 21)" errorLine1="        &lt;item name=&quot;android:paddingVertical&quot;&gt;10dp&lt;/item&gt;" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/styles.xml" line="411" column="15" />
+    </issue>
+    <issue id="SoonBlockedPrivateApi" message="Reflective access to fd will throw an exception when targeting API 34 and above" errorLine1="            field = RandomAccessFile.class.getDeclaredField(&quot;fd&quot;);" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/hippo/unifile/TrickRandomAccessFile.java" line="43" column="21" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val context = androi`...)" errorLine1="        Box(" errorLine2="        ~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenContent.kt" line="120" column="9" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenContent.kt" line="119" column="5" message="Previous statement here" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val context = androi`...)" errorLine1="        Row(" errorLine2="        ~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenHeader.kt" line="213" column="9" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenHeader.kt" line="212" column="5" message="Previous statement here" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val context = androi`...)" errorLine1="        androidx.compose.ui.window.Dialog(" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultChrome.kt" line="364" column="9" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultChrome.kt" line="363" column="5" message="Previous statement here" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val haptic = android`...)" errorLine1="        Row(" errorLine2="        ~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultHeader.kt" line="80" column="9" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultHeader.kt" line="79" column="5" message="Previous statement here" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val context = androi`...)" errorLine1="        Row(" errorLine2="        ~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultHeader.kt" line="114" column="9" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/result/ResultDetailDefaultHeader.kt" line="113" column="5" message="Previous statement here" />
+    </issue>
+    <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val coverHeight: Int`...)" errorLine1="                imageView.apply {" errorLine2="                ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/search/SearchAdapter.kt" line="49" column="17" />
+        <location file="src/main/java/com/lagradost/quicknovel/ui/search/SearchAdapter.kt" line="48" column="13" message="Previous statement here" />
+    </issue>
+    <issue id="DiffUtilEquals" message="Suspicious equality check: `equals()` is not implemented in Object" errorLine1="                else -&gt; a == b" errorLine2="                          ~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/download/AnyAdapter.kt" line="61" column="27" />
+    </issue>
+    <issue id="DiffUtilEquals" message="Suspicious equality check: `equals()` is not implemented in android.text.Spanned" errorLine1="                       oldItem.text.toString() == newItem.text.toString()" errorLine2="                                    ~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/TextAdapterBind.kt" line="296" column="37" />
+    </issue>
+    <issue id="DiffUtilEquals" message="Suspicious equality check: `equals()` is not implemented in android.text.Spanned" errorLine1="                       oldItem.text.toString() == newItem.text.toString()" errorLine2="                                                               ~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/TextAdapterBind.kt" line="296" column="64" />
+    </issue>
+    <issue id="RestrictedApi" message="PreferenceGroupAdapter can only be accessed from within the same library group prefix (referenced groupId=`androidx.preference` with prefix androidx from groupId=`ShadowNovels`)" errorLine1="        val adapter = parent.adapter as? PreferenceGroupAdapter ?: return" errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/custom/GroupedPreferenceDecoration.kt" line="28" column="42" />
+    </issue>
+    <issue id="RestrictedApi" message="PreferenceGroupAdapter.getItem can only be called from within the same library group prefix (referenced groupId=`androidx.preference` with prefix androidx from groupId=`ShadowNovels`)" errorLine1="            val pref = adapter.getItem(position) ?: continue" errorLine2="                               ~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/custom/GroupedPreferenceDecoration.kt" line="35" column="32" />
+    </issue>
+    <issue id="RestrictedApi" message="PreferenceGroupAdapter can only be accessed from within the same library group prefix (referenced groupId=`androidx.preference` with prefix androidx from groupId=`ShadowNovels`)" errorLine1="        val adapter = parent.adapter as? PreferenceGroupAdapter ?: return" errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/custom/GroupedPreferenceDecoration.kt" line="60" column="42" />
+    </issue>
+    <issue id="RestrictedApi" message="PreferenceGroupAdapter.getItem can only be called from within the same library group prefix (referenced groupId=`androidx.preference` with prefix androidx from groupId=`ShadowNovels`)" errorLine1="        val pref = adapter.getItem(position) ?: return" errorLine2="                           ~~~~~~~">
+        <location file="src/main/java/com/lagradost/quicknovel/ui/custom/GroupedPreferenceDecoration.kt" line="64" column="28" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                        android:tint=&quot;?attr/colorPrimary&quot; /&gt;" errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/fragment_reading_stats.xml" line="64" column="25" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="        android:tint=&quot;?attr/white&quot;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/layout_settings_header.xml" line="19" column="9" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="        android:tint=&quot;?attr/iconColor&quot; /&gt;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/nav_item_chip.xml" line="19" column="9" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="        android:tint=&quot;?attr/colorPrimary&quot;" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_hero_card.xml" line="27" column="9" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;?attr/colorPrimary&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_reading_stats.xml" line="34" column="17" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="            android:tint=&quot;?attr/grayTextColor&quot;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_reading_stats.xml" line="67" column="13" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;?attr/colorPrimary&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_seekbar_tile.xml" line="31" column="17" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;#7289DA&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_social_chips.xml" line="33" column="17" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;?attr/colorPrimary&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_social_chips.xml" line="62" column="17" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;#0088cc&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_social_chips.xml" line="90" column="17" />
+    </issue>
+    <issue id="UseAppTint" message="Must use `app:tint` instead of `android:tint`" errorLine1="                android:tint=&quot;?attr/grayTextColor&quot; /&gt;" errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/layout/setting_tile.xml" line="30" column="17" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;back_btn&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;back_btn&quot;&gt;Back&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="2" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;appearance&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;appearance&quot;&gt;Appearance&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;storage&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;storage&quot;&gt;Storage&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;title_foryou_short&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;title_foryou_short&quot;&gt;For You&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_outside_chapter&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;error_outside_chapter&quot;&gt;Invalid skip&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="24" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;download_from_chapter&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;download_from_chapter&quot;&gt;Partial download&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="30" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;download_ml&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;download_ml&quot;&gt;Download translation model&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="31" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;download_ml_long&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;download_ml_long&quot;&gt;To translate locally the app needs to download the translation model (~30MB)&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="32" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;approx_30mb&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;approx_30mb&quot;&gt;~30MB&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="33" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;search_roviders&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;search_roviders&quot;&gt;Search Providers&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="61" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;search&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;search&quot;&gt;Search&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="62" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;general&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;general&quot;&gt;General&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="63" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;info&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;info&quot;&gt;Info&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="64" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reader&quot;&gt;Reader&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="65" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;advanced&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;advanced&quot;&gt;Advanced&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="66" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;advanced_search&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;advanced_search&quot;&gt;Advanced Search&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="68" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;advanced_search_desc&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;advanced_search_desc&quot;&gt;Gives you the search results separated by provider&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="69" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;show_app_updates&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;show_app_updates&quot;&gt;Show app updates&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="70" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;show_app_updates_desc&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;show_app_updates_desc&quot;&gt;Automatically search for new updates on start&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="71" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;external_reader&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;external_reader&quot;&gt;External reader&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="72" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;external_reader_desc&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;external_reader_desc&quot;&gt;Use an external app to read&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="73" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remove_bloat&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;remove_bloat&quot;&gt;Remove Bloat&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="74" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remove_bloat_desc&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;remove_bloat_desc&quot;&gt;Removes the title and translator from all pages, will cause longer generation time&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="75" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;check_for_update&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;check_for_update&quot;&gt;Check for Update&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="76" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translating&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translating&quot;&gt;Translating&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="77" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;read_action_highlights&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;read_action_highlights&quot;&gt;Highlights&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="95" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;read_epub&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;read_epub&quot;&gt;Read epub&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="125" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;has_read&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;has_read&quot;&gt;Has read&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="132" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;app_font&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;app_font&quot;&gt;App Font Style&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="194" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;app_font_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;app_font_desc&quot;&gt;Choose a custom font style for the entire app UI&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="195" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;stop&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;stop&quot;&gt;Stop&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="208" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;manage&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;manage&quot;&gt;Manage&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="230" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;last_read_sort&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;last_read_sort&quot;&gt;Last read&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="237" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;alpha_sort&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;alpha_sort&quot;&gt;Alphabetical&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="241" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;download_sort&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;download_sort&quot;&gt;Download count&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="242" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;download_perc&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;download_perc&quot;&gt;Download percentage&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="243" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;recently_updated_sort&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;recently_updated_sort&quot;&gt;Recently updated&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="244" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;chapter_sort&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;chapter_sort&quot;&gt;Chapter&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="245" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selectable_text&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;selectable_text&quot;&gt;Selectable text (to use inbuilt dictionary)&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="260" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sleep_timer&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;sleep_timer&quot;&gt;Sleep&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="261" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sleep_format&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;sleep_format&quot;&gt;%d min&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="262" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sleep_format_stop&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;sleep_format_stop&quot;&gt;TTS will stop in %d min&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="263" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;google_translate&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;google_translate&quot;&gt;Google Translate&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="264" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;google_ml&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;google_ml&quot;&gt;Google ML&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="265" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;ml_info_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;ml_info_title&quot;&gt;Google ML Kit&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="266" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;ml_info_text&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;ml_info_text&quot;&gt;Fast, private, and offline translation. To translate, select your target language and tap \'Apply\'. Each language requires a one-time (~30MB) download. Downloading can take up to 10 mins depending on Google server. Once applied, use the translate icon in the reader toolbar to toggle between original and translated text.\n\nTip: If translation doesn\'t start immediately after a download, try restarting the app or re-applying the target language.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="267" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;online_translate&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;online_translate&quot;&gt;Online translation&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="268" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;start_chapter&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;start_chapter&quot;&gt;Skipped chapters&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="269" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_speed&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;tts_speed&quot;&gt;TTS Speed&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="270" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pitch&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;tts_pitch&quot;&gt;TTS Pitch&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="271" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;close&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;close&quot;&gt;Close&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="273" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clear&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clear&quot;&gt;Clear&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="274" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;copylog&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;copylog&quot;&gt;Copy&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="275" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;save&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;save&quot;&gt;Save&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="276" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;history&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;history&quot;&gt;History&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="277" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;explore&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;explore&quot;&gt;Explore&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="278" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;unable_to_download_language&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;unable_to_download_language&quot;&gt;Unable to download language&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="279" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;toast_copied&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;toast_copied&quot;&gt;copied!&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="282" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clipboard_too_large&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clipboard_too_large&quot;&gt;Too much text. Unable to save to clipboard.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="283" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clipboard_permission_error&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clipboard_permission_error&quot;&gt;Error accessing Clipboard, Please try again.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="284" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clipboard_unknown_error&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clipboard_unknown_error&quot;&gt;Error copying, Please copy logcat and contact app support.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="285" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;show_log_cat&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;show_log_cat&quot;&gt;Show Logcat 🐈&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="286" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;unread&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;unread&quot;&gt;Unread&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="290" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookmarks&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;bookmarks&quot;&gt;Bookmarks&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="291" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookmark&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;bookmark&quot;&gt;Bookmark&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="292" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;read&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;read&quot;&gt;Read&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="293" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_epub&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_epub&quot;&gt;Import a book&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="294" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;show_authors_notes&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;show_authors_notes&quot;&gt;Show authors notes&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="295" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;connection_timeout&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;connection_timeout&quot;&gt;&quot;Connection timeout\nPlease try again later.&quot;&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="298" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;cannot_conect&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;cannot_conect&quot;&gt;Could not connect to the server, please try again later.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="299" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;error_loading&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;error_loading&quot;&gt;Error loading, please try again later.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="300" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;operation_no_implemented&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;operation_no_implemented&quot;&gt;This operation is not implemented.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="301" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;conection_error&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;conection_error&quot;&gt;Connection error.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="302" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;got_null_data&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;got_null_data&quot;&gt;Got null data&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="303" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;permission_error&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;permission_error&quot;&gt;Permission error&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="304" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_language_error&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;tts_language_error&quot;&gt;Unable to initialize TTS, download the language&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="305" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;unknown&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;unknown&quot;&gt;Unknown&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="308" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;chapter&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;chapter&quot;&gt;Chapter&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="309" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;no_update_found&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;no_update_found&quot;&gt;No Update Found&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="310" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;search_downloads&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;search_downloads&quot;&gt;Search Downloads…&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="312" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;chapters&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;chapters&quot;&gt;Chapters&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="313" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;paragraph_spacing&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;paragraph_spacing&quot;&gt;Paragraph spacing&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="314" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;more_spacing&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;more_spacing&quot;&gt;More Spacing&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="315" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;less_spacing&quot; is not translated in &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;less_spacing&quot;&gt;Less Spacing&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="316" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;appearance_background&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;appearance_background&quot;&gt;Appearance &amp;amp; Background&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="318" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_image&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_image&quot;&gt;Custom Background Image&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="319" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_image_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_image_summary&quot;&gt;Pick a custom image for the app background&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="320" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_mode&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_mode&quot;&gt;Background Effect Preset&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="321" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_mode_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_mode_summary&quot;&gt;Choose a stylized treatment for the background image&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="322" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_none&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_none&quot;&gt;None&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="323" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_blur&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_blur&quot;&gt;Background Blur&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="324" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_dim&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_dim&quot;&gt;Background Dim&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="325" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_grain&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_grain&quot;&gt;Background Grain&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="326" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_grain_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_grain_summary&quot;&gt;Add visible monochrome film grain to the background&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="327" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_vignette&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_vignette&quot;&gt;Background Vignette&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="328" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_vignette_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_vignette_summary&quot;&gt;Darken the edges more aggressively for focus&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="329" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_background&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reader_background&quot;&gt;Custom Background in Reader&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="336" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_background_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reader_background_summary&quot;&gt;Apply global background image and effect presets to the reader&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="337" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reset_background&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reset_background&quot;&gt;Reset Background&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="339" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reset_background_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reset_background_summary&quot;&gt;Remove custom background and return to default&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="340" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_reset_confirmed&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_reset_confirmed&quot;&gt;Background has been reset to default&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="342" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;by_shadow&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;by_shadow&quot;&gt;ShadowNovels&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="343" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_nav_style&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_nav_style&quot;&gt;Library Navigation Style&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="345" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_nav_style_pill&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_nav_style_pill&quot;&gt;Pill Drawer&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="346" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_nav_style_swipe&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_nav_style_swipe&quot;&gt;Swipe View&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="347" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_nav_style_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_nav_style_desc&quot;&gt;Choose how you navigate categories in the Library&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="348" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;detail_screen_style&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;detail_screen_style&quot;&gt;Novel Detail Layout&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="350" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;detail_screen_style_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;detail_screen_style_desc&quot;&gt;Choose how the novel detail screen is displayed&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="351" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;detail_screen_style_default&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;detail_screen_style_default&quot;&gt;Default&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="352" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;detail_screen_style_classic&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;detail_screen_style_classic&quot;&gt;Classic&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="353" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;detail_screen_style_modern&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;detail_screen_style_modern&quot;&gt;Modern&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="354" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;notes&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;notes&quot;&gt;Notes&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="355" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dropped_reason&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dropped_reason&quot;&gt;Why did you drop this novel?&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="356" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;title_updates&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;title_updates&quot;&gt;Updates&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="357" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;check_for_plugin_update&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;check_for_plugin_update&quot;&gt;Check for Plugin Updates&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="359" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;plugin_sync_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;plugin_sync_desc&quot;&gt;Download and update novel providers from GitHub&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="360" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_plugin&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_plugin&quot;&gt;Import Plugin from Storage&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="362" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_plugin_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_plugin_desc&quot;&gt;Pick an APK and JSON to manually install a plugin&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="363" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dev_only&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dev_only&quot;&gt;Dev Only&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="364" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dev_only_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dev_only_desc&quot;&gt;For dev and beta testers only&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="365" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;plugin_import_invalid_apk&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;plugin_import_invalid_apk&quot;&gt;Invalid APK or DEX file selected&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="366" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;plugin_import_signature_error&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;plugin_import_signature_error&quot;&gt;Plugin rejected: Signature mismatch! Internal developer only.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="367" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk&quot;&gt;Import Provider APK&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="369" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk_desc&quot;&gt;Pick a provider APK file directly — bypass GitHub sync (same providers, different method)&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="370" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk_success_format&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk_success_format&quot; formatted=&quot;true&quot;&gt;✓ Loaded %d provider(s) from APK&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="371" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk_none_found&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk_none_found&quot;&gt;No providers found in this APK. Is it the correct file?&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="372" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk_bad_sig&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk_bad_sig&quot;&gt;APK rejected — signature does not match trusted key&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="373" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_provider_apk_duplicate_format&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;import_provider_apk_duplicate_format&quot; formatted=&quot;true&quot;&gt;Provider already installed (v%d). Import will update it.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="374" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clear_cookies&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clear_cookies&quot;&gt;Clear Network Cookies&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="375" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clear_cookies_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clear_cookies_desc&quot;&gt;Removes all stored Cloudflare and site cookies. Use if verification is stuck.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="376" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;cloudflare_auto_solve_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;cloudflare_auto_solve_title&quot;&gt;Automatic Cloudflare Solving&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="378" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;cloudflare_auto_solve_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;cloudflare_auto_solve_summary&quot;&gt;Automatically attempt to solve Cloudflare challenges using WebView&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="379" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;cloudflare_resolve_manual_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;cloudflare_resolve_manual_title&quot;&gt;Resolve Cloudflare Challenge&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="380" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;cloudflare_resolve_manual_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;cloudflare_resolve_manual_summary&quot;&gt;Manually open a WebView to solve a challenge for a specific site&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="381" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_pinterest_bento_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_pinterest_bento_title&quot;&gt;Pinterest Bento Grid&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="386" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_pinterest_bento_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_pinterest_bento_desc&quot;&gt;Transforms Library &amp;amp; Home into a gapless 2rd col masonry grid. Only works in Grid View.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="387" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_tactile_response_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_tactile_response_title&quot;&gt;Tactile Cover Response&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="390" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;library_tactile_response_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;library_tactile_response_desc&quot;&gt;Enable premium 3D physical tilt effect when touching book covers.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="391" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dictionary&quot;&gt;Dictionary&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="392" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_not_found&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dictionary_not_found&quot;&gt;Definition not found&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="393" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_error&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;dictionary_error&quot;&gt;Error fetching definition&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="394" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;inbuilt_dictionary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;inbuilt_dictionary&quot;&gt;Inbuilt Dictionary&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="395" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translation_settings&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translation_settings&quot;&gt;Translation Settings&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="398" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;advanced_settings&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;advanced_settings&quot;&gt;Advanced Settings&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="399" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translation_engine&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translation_engine&quot;&gt;Translation Engine&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="400" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translation_target_lang&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translation_target_lang&quot;&gt;Target Language&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="402" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translate&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translate&quot;&gt;Translate&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="405" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translation&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translation&quot;&gt;Translation&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="406" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translating_p&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translating_p&quot;&gt;Translating&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="408" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;translation_source_lang&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;translation_source_lang&quot;&gt;Source Language&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="409" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;content_type&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;content_type&quot;&gt;Content Type&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="411" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tone&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;tone&quot;&gt;Translation Tone&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="412" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;already_in_library&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;already_in_library&quot;&gt;This novel is already in your library&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="413" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;character_aliases&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;character_aliases&quot;&gt;Character Aliases&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="414" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;add_alias&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;add_alias&quot;&gt;Add Alias&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="415" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;original_name&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;original_name&quot;&gt;Original Name&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="416" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;new_name&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;new_name&quot;&gt;New Name&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="417" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;no_aliases&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;no_aliases&quot;&gt;No aliases for this novel&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="418" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;edit_alias&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;edit_alias&quot;&gt;Edit Alias&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="419" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;delete_alias&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;delete_alias&quot;&gt;Delete Alias&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="420" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;manage_data&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;manage_data&quot;&gt;Manage Notes &amp;amp; Aliases&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="421" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;manage_data_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;manage_data_desc&quot;&gt;View and delete saved notes and character renames&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="422" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clear_all&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clear_all&quot;&gt;Clear All&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="424" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;clear_all_confirmation&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;clear_all_confirmation&quot;&gt;Are you sure you want to delete ALL notes and character aliases? This cannot be undone.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="425" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;restart_required&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;restart_required&quot;&gt;Restart Required&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="427" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;backup_restored_message&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;backup_restored_message&quot;&gt;Backup restored successfully. Please close and reopen the app from your recent apps to apply the changes and see your bookmarks.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="428" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;got_it&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;got_it&quot;&gt;Got It&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="429" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;restart_ml_message&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;restart_ml_message&quot;&gt;Google ML model installed. Please restart the app for it to initialize correctly.&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="430" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;restart&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;restart&quot;&gt;Restart&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="431" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;later&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;later&quot;&gt;Later&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="432" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;backup_restored_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;backup_restored_title&quot;&gt;Backup Restored&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="433" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;sync_settings_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;sync_settings_title&quot;&gt;Sync&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="436" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;premium_animations&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;premium_animations&quot;&gt;Premium Animations&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="438" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;premium_animations_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;premium_animations_desc&quot;&gt;Enables staggered transitions, glowing progress bars, and reactive physics&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="439" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;aura_speed&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;aura_speed&quot;&gt;Animation Velocity&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="450" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_noir&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_noir&quot;&gt;Noir&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="456" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_sepia&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_sepia&quot;&gt;Sepia&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="457" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_blockify&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_blockify&quot;&gt;Blockify&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="458" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_threshold&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_threshold&quot;&gt;Threshold&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="459" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_edge_detection&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_edge_detection&quot;&gt;Edge Detection&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="460" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_dots&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_dots&quot;&gt;Dots&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="461" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_dithering&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_dithering&quot;&gt;Dithering&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="462" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;background_effect_voronoi&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;background_effect_voronoi&quot;&gt;Voronoi&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="463" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;navbar_width_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;navbar_width_title&quot;&gt;Navigation Bar Width&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="477" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;navbar_width_summary&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;navbar_width_summary&quot;&gt;Adjust the width of the bottom navigation cluster&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="478" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_rewind&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_rewind&quot;&gt;Rewind&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="481" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_stop&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_stop&quot;&gt;Stop&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="482" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_pause&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_pause&quot;&gt;Pause&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="483" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_play&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_play&quot;&gt;Play&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="484" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_fast_forward&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_fast_forward&quot;&gt;Fast Forward&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="485" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_translate_toggle&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_translate_toggle&quot;&gt;Toggle Translation&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="486" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_stop_translation&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_stop_translation&quot;&gt;Stop Translation&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="487" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_drag_handle&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_drag_handle&quot;&gt;Drag Handle&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="488" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_info&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_info&quot;&gt;Information&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="489" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;a11y_theme_format&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;a11y_theme_format&quot;&gt;Select %s Theme&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="490" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;history_density_comfortable&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;history_density_comfortable&quot;&gt;Comfortable Layout&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="491" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;history_density_compact&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;history_density_compact&quot;&gt;Compact Layout&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="492" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;app_font_scale&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;app_font_scale&quot;&gt;Global Font Size Scale&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="494" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;app_font_scale_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;app_font_scale_desc&quot;&gt;Adjust the visual size of all UI fonts in Compose&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings.xml" line="495" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;show_reading_progress&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;show_reading_progress&quot;&gt;Show Reading Progress&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reading_status_title&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;reading_status_title&quot;&gt;Reading Status&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;shadow_sync_enabled&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;shadow_sync_enabled&quot;&gt;PC sync&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;shadow_sync_enabled_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;shadow_sync_enabled_desc&quot;&gt;Sync reading position with ShadowNovels PC companion&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;shadow_pc_sync_url&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;shadow_pc_sync_url&quot;&gt;PC sync URL&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;shadow_pc_sync_url_desc&quot; is not translated in &quot;es&quot; (Spanish) or &quot;tr&quot; (Turkish)" errorLine1="    &lt;string name=&quot;shadow_pc_sync_url_desc&quot;&gt;http://192.168.x.x:8765&lt;/string&gt;" errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="src/main/res/values/strings_reading_sync.xml" line="10" column="13" />
+    </issue>
+</issues>
