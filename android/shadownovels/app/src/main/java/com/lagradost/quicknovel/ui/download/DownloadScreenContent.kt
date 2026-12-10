@@ -117,7 +117,27 @@ internal fun DownloadPagerContent(
     onImportEpubClick: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-        Box(
+    // Skip placement animation for the recency reorder that lands when
+    // returning from the reader: animating heavy cards over the resume
+    // reload burst drops frames (measured ~9-16% janky). List changes
+    // while resumed (sort/search) still animate.
+    var skipPlacement by remember { mutableStateOf(false) }
+    val activity = context as? androidx.activity.ComponentActivity
+    DisposableEffect(activity) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) skipPlacement = true
+        }
+        activity?.lifecycle?.addObserver(observer)
+        onDispose { activity?.lifecycle?.removeObserver(observer) }
+    }
+    LaunchedEffect(list) {
+        if (skipPlacement) skipPlacement = false
+    }
+    val placementSpring = spring<androidx.compose.ui.unit.IntOffset>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMedium
+    )
+    Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -210,7 +230,7 @@ internal fun DownloadPagerContent(
                                 } ?: continue
                                 val req = ImageRequest.Builder(context)
                                     .data(posterUrl)
-                                    .size(coil3.size.Size.ORIGINAL)
+                                    .size(360, 360)
                                     .allowHardware(true)
                                     .build()
                                 coil3.SingletonImageLoader.get(context).enqueue(req)
@@ -288,12 +308,7 @@ internal fun DownloadPagerContent(
                                     onResumeClick = onResumeClick,
                                     onRefreshClick = onRefreshClick,
                                     onDeleteClick = onDeleteClick,
-                                    modifier = Modifier.animateItemPlacement(
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
+                                    modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
                                 )
                             }
                             // An empty slot at the end of the shelf.
@@ -322,7 +337,7 @@ internal fun DownloadPagerContent(
                                 } ?: continue
                                 val req = ImageRequest.Builder(context)
                                     .data(posterUrl)
-                                    .size(coil3.size.Size.ORIGINAL)
+                                    .size(360, 360)
                                     .allowHardware(true)
                                     .build()
                                 coil3.SingletonImageLoader.get(context).enqueue(req)
@@ -393,24 +408,14 @@ internal fun DownloadPagerContent(
                                     isNoiseEnabled = isNoiseEnabled,
                                     onClick = currentOnClick,
                                     onLongClick = currentOnLongClick,
-                                    modifier = Modifier.animateItemPlacement(
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        )
-                                    )
+                                    modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
                                 )
                             }
                             if (isDownloadsPage) {
                                 item(key = if (isBento3x3) "import_item_bento" else "import_item_normal", span = { GridItemSpan(1) }) {
                                     AddBookSlot(
                                         onClick = onImportEpubClick,
-                                        modifier = Modifier.animateItemPlacement(
-                                            animationSpec = spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            )
-                                        )
+                                        modifier = if (skipPlacement) Modifier else Modifier.animateItemPlacement(placementSpring)
                                     )
                                 }
                             }

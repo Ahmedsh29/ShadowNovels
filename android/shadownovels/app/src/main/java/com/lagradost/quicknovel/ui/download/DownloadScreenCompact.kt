@@ -138,7 +138,7 @@ fun CompactCardItem(
         }
     }
 
-    val diffCount = remember(card, com.lagradost.quicknovel.DataStore.mutationCounter.value) {
+    val diffCount = remember(card) {
         if (card is DownloadFragment.DownloadDataLoaded) {
             val realReadCount = com.lagradost.quicknovel.BaseApplication.getKey<Int>(
                 com.lagradost.quicknovel.EPUB_CURRENT_POSITION,
@@ -238,7 +238,7 @@ fun CompactCardItem(
                 overflow = TextOverflow.Ellipsis
             )
 
-            val counts = remember(card, com.lagradost.quicknovel.DataStore.mutationCounter.value) {
+            val counts = remember(card) {
                 when (card) {
                     is ResultCached -> {
                         card.lastChapterRead to card.currentTotalChapters

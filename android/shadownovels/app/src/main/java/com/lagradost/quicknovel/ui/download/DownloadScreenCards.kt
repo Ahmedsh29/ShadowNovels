@@ -207,7 +207,10 @@ fun GridCardItem(
         }
     }
 
-    val diffCount = remember(card, com.lagradost.quicknovel.DataStore.mutationCounter.value) {
+    // No mutationCounter key: subscribing every card to the global pref-write
+    // counter recomposes the whole shelf whenever anything is saved (e.g. the
+    // reader's pause-save on return). Values refresh on list reload anyway.
+    val diffCount = remember(card) {
         if (card is DownloadFragment.DownloadDataLoaded) {
             val realReadCount = com.lagradost.quicknovel.BaseApplication.getKey<Int>(
                 com.lagradost.quicknovel.EPUB_CURRENT_POSITION,
