@@ -54,9 +54,6 @@
     <issue id="NewApi" message="`android:paddingVertical` requires API level 26 (current min is 21)" errorLine1="        &lt;item name=&quot;android:paddingVertical&quot;&gt;10dp&lt;/item&gt;" errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="src/main/res/values/styles.xml" line="411" column="15" />
     </issue>
-    <issue id="SoonBlockedPrivateApi" message="Reflective access to fd will throw an exception when targeting API 34 and above" errorLine1="            field = RandomAccessFile.class.getDeclaredField(&quot;fd&quot;);" errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location file="src/main/java/com/hippo/unifile/TrickRandomAccessFile.java" line="43" column="21" />
-    </issue>
     <issue id="SuspiciousIndentation" message="Suspicious indentation: This is indented but is not continuing the previous expression (`val context = androi`...)" errorLine1="        Box(" errorLine2="        ~~~~">
         <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenContent.kt" line="120" column="9" />
         <location file="src/main/java/com/lagradost/quicknovel/ui/download/DownloadScreenContent.kt" line="119" column="5" message="Previous statement here" />

@@ -16,6 +16,7 @@
 
 package com.hippo.unifile;
 
+import android.annotation.SuppressLint;
 import android.content.res.AssetFileDescriptor;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
@@ -30,6 +31,11 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
+// Reflective fd access throws when targeting API 35+ (SoonBlockedPrivateApi).
+// Setup failures are caught below and degrade to IOException via
+// checkReflection(), so SAF random access fails cleanly instead of crashing
+// class loading; on older Android versions the reflection still works.
+@SuppressLint("SoonBlockedPrivateApi")
 final class TrickRandomAccessFile extends RandomAccessFile {
 
     private static final String TAG = TrickRandomAccessFile.class.getSimpleName();
@@ -42,7 +48,10 @@ final class TrickRandomAccessFile extends RandomAccessFile {
         try {
             field = RandomAccessFile.class.getDeclaredField("fd");
             field.setAccessible(true);
-        } catch (NoSuchFieldException e) {
+        } catch (NoSuchFieldException | RuntimeException e) {
+            // RuntimeException covers InaccessibleObjectException, thrown by
+            // setAccessible() when targeting API 35+; leaving field null makes
+            // checkReflection() fail with IOException instead of crashing here.
             Log.e(TAG, "Can't get field RandomAccessFile.fd : " + e);
             field = null;
         }
@@ -55,7 +64,7 @@ final class TrickRandomAccessFile extends RandomAccessFile {
         } catch (ClassNotFoundException e) {
             Log.e(TAG, "Can't get class libcore.io.IoUtils: " + e);
             method = null;
-        } catch (NoSuchMethodException e) {
+        } catch (NoSuchMethodException | RuntimeException e) {
             Log.e(TAG, "Can't get method libcore.io.IoUtils.close(FileDescriptor): " + e);
             method = null;
         }
