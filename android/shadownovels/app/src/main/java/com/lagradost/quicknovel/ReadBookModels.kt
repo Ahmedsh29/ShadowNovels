@@ -365,6 +365,17 @@ class RegularBook(val data: EpubBook) : AbstractBook() {
                 refs = newRefs
             }
         }
+
+        // Coalesce consecutive refs sharing one resource (in-file headings).
+        val coalesced = mutableListOf<TOCReference>()
+        var lastHref: String? = null
+        for (ref in refs) {
+            val href = ref.resource?.href?.substringBefore('#') ?: continue
+            if (href == lastHref) continue
+            coalesced.add(ref)
+            lastHref = href
+        }
+        if (coalesced.isNotEmpty()) refs = coalesced
         data.tableOfContents.tocReferences = refs
     }
 
@@ -416,14 +427,15 @@ class RegularBook(val data: EpubBook) : AbstractBook() {
         data.tableOfContents.tocReferences?.getOrNull(index)?.resource?.href
 
     override suspend fun getChapterData(index: Int, reload: Boolean): String {
-        val start = data.tableOfContents.tocReferences[index].resource
+        val start = data.tableOfContents.tocReferences.getOrNull(index)?.resource
+            ?: return ""
         val startIdx = data.spine.getResourceIndex(start)
+        if (startIdx < 0) return ""
 
         val end = data.tableOfContents.tocReferences.getOrNull(index + 1)?.resource
         var endIdx = data.spine.getResourceIndex(end)
-        if (endIdx == -1) {
-            endIdx = data.spine.size()
-        }
+        if (endIdx == -1) endIdx = if (end == null) data.spine.size() else startIdx + 1
+        if (endIdx <= startIdx) endIdx = (startIdx + 1).coerceAtMost(data.spine.size())
         val builder = StringBuilder()
         for (i in startIdx until endIdx) {
             try//this is for corrupted epubs like from annasarchive
@@ -433,11 +445,7 @@ class RegularBook(val data: EpubBook) : AbstractBook() {
                 if (!ref.isLinear && i != startIdx) {
                     break
                 }
-                /*
-                    Somewhere in the code, when generating the EPUB of whatever, it changes the root,
-                    so it can’t find other resources for some reason. Since the code is already huge,
-                    I have no idea where that happens, so I resort to a sketchy fix.
-                */
+                // Sketchy fix: epub generation elsewhere can change the root, breaking relative srcs.
                 builder.append(ref.resource.reader.readText().replace(Regex("""src="(?!OEBPS/|http)"""), "src=\"OEBPS/"))
             }
             catch (t: Throwable){

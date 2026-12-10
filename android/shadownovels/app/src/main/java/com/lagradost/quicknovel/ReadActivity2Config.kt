@@ -174,7 +174,10 @@ internal fun ReadActivity2.pushShadowProgress(force: Boolean = false) {
     val ctx = this
     val name = runCatching { viewModel.book.title() }.getOrNull() ?: return
     val idx = viewModel.desiredIndex ?: return
+    // No resume pull yet this session: a restored/stale index must not push.
+    if (lastShadowPullAtMs == 0L) return
     val total = runCatching { viewModel.book.size().coerceAtLeast(1) }.getOrDefault(1)
+    if (idx.index !in 0 until total) return
     val percent = (idx.index.toDouble() / total.toDouble()).coerceIn(0.0, 1.0)
     updateShadowFinishedStamp(percent)
     val chapterHref = runCatching { viewModel.book.getChapterHref(idx.index) }.getOrNull()

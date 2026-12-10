@@ -365,6 +365,10 @@ internal fun ReadActivityViewModel.init(intent: Intent?, context: ReadActivity2)
 
 internal fun ReadActivityViewModel.init(book: AbstractBook, context: Context) {
     this.book = book
+    // A new book must not inherit the previous book's scroll position:
+    // saves/pushes before restore settles would use the stale index.
+    desiredIndex = null
+    lastChangeIndex = null
     this.context = context
     _title.postValue(book.title())
 
