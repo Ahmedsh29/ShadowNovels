@@ -147,11 +147,6 @@ import com.lagradost.quicknovel.ui.reader.reduce
         get() = isTranslationActiveLive.value ?: false
         set(value) = isTranslationActiveLive.postValue(value)
 
-    internal var sessionMlSettings: MLSettings? = null
-
-    internal val _chapterData: MutableLiveData<ChapterUpdate> =
-        MutableLiveData<ChapterUpdate>(null)
-
     var ReadActivityViewModel.ttsPitch: Float
         get() = ttsPitchKey
         set(value) {
@@ -194,6 +189,14 @@ abstract class ReadActivityViewModelPrefs : ViewModel() {
     internal var ttsSpeedKey by PreferenceDelegate(EPUB_TTS_SET_SPEED, 1.0f, Float::class)
     val isDictionaryEnabled by PreferenceDelegate(EPUB_DICTIONARY_ENABLED, true, Boolean::class)
     internal var ttsPitchKey by PreferenceDelegate(EPUB_TTS_SET_PITCH, 1.0f, Float::class)
+
+    // Per-session state. These previously sat at top level in this file
+    // (process-static), which leaked the previous book's chapter list into
+    // the next book's reader (blackscreen + IndexOutOfBounds on open).
+    internal var sessionMlSettings: MLSettings? = null
+
+    internal val _chapterData: MutableLiveData<ChapterUpdate> =
+        MutableLiveData<ChapterUpdate>(null)
 
     internal val _ttsUseGoogleLive = MutableLiveData<Boolean>()
     val ttsUseGoogleLive: LiveData<Boolean> get() = _ttsUseGoogleLive
