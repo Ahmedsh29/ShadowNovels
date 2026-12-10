@@ -21,6 +21,7 @@ export type ProgressRec = {
   device?: string;
 };
 export type ProgressPayload = { version: number; books: Record<string, ProgressRec> };
+export type ProgressBackupEntry = { name: string; savedAt: number; bookCount: number };
 export type BooksResponse = { books: Book[]; progress: ProgressPayload };
 export type InfoResponse = { name: string; version: string; port: number; urls: string[] };
 
@@ -48,6 +49,13 @@ export const api = {
     fetch(`/api/book?name=${encodeURIComponent(name)}`, { method: "DELETE" }).then((r) => asJson<{ ok: boolean; name: string; id: string }>(r)),
   searchChapters: (q: string) =>
     fetch(`/api/search?q=${encodeURIComponent(q)}`).then((r) => asJson<{ results: ChapterHit[] }>(r)),
+  progressBackups: () => fetch("/api/progress/backups").then((r) => asJson<{ backups: ProgressBackupEntry[] }>(r)),
+  restoreProgressBackup: (name: string) =>
+    fetch("/api/progress/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ backup: name }),
+    }).then((r) => asJson<ProgressPayload>(r)),
   progressBackup: async (): Promise<Blob> => {
     const r = await fetch("/api/progress/backup/latest");
     if (!r.ok) throw new Error((await r.text()) || r.statusText);

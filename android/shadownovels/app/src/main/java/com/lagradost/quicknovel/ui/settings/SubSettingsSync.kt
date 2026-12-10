@@ -98,4 +98,13 @@ internal fun LazyListScope.subSettingsSyncItems(
             onClick = { onPreferenceClick("shadow_sync_now") }
         )
     }
+
+    item {
+        ActionPreferenceCard(
+            title = "Progress backups",
+            summary = "Restore reading progress from a PC snapshot",
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = { onPreferenceClick("shadow_progress_backups") }
+        )
+    }
 }

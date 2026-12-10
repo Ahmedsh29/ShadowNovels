@@ -1,7 +1,7 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { fmtWhen, type ChapterHit, type HighlightRec, type ReaderPrefs } from "./main";
+import { fmtWhen, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ReaderPrefs } from "./main";
 
 export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
 
@@ -146,11 +146,14 @@ type PairingDrawerProps = {
   onClose: () => void;
   onDownloadBackup: () => void;
   onRestore: (file?: File | null) => void;
+  backups: ProgressBackupEntry[];
+  onRestoreBackup: (name: string) => void;
   drawerRef: RefObject<HTMLElement | null>;
   animClass?: string;
 };
 
 export function PairingDrawer(p: PairingDrawerProps) {
+  const [confirmName, setConfirmName] = useState<string | null>(null);
   return (
     <aside id="pairing-drawer" ref={p.drawerRef} role="dialog" aria-label="Pair devices" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
       <div className="flex items-start justify-between gap-3 border-b border-line p-4">
@@ -184,6 +187,24 @@ export function PairingDrawer(p: PairingDrawerProps) {
             <UploadSimpleIcon size={15} />Restore progress backup
             <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; p.onRestore(f); e.currentTarget.value = ""; }} />
           </label>
+          {p.backups.length > 0 && (
+            <div className="grid gap-2">
+              <div className="text-label uppercase tracking-caption text-muted">Server snapshots</div>
+              {p.backups.map((b) => (
+                <div key={b.name} className="flex items-center justify-between gap-3 rounded border border-line bg-well px-3 py-2">
+                  <span className="font-mono text-xs text-soft">{fmtWhen(b.savedAt) || b.name} · {b.bookCount} book{b.bookCount === 1 ? "" : "s"}</span>
+                  {confirmName === b.name ? (
+                    <span className="flex gap-2">
+                      <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95" onClick={() => { setConfirmName(null); p.onRestoreBackup(b.name); }}>Confirm restore</button>
+                      <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95" onClick={() => setConfirmName(null)}>Cancel</button>
+                    </span>
+                  ) : (
+                    <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95" onClick={() => setConfirmName(b.name)}>Restore</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <p className="text-xs leading-5 text-muted">Progress snapshots save automatically on this PC before every change. Restore replaces current progress with the chosen file.</p>
         </div>
         <div className="grid gap-2">

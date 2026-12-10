@@ -24,6 +24,7 @@ Files live under <library>/.shadownovels/: progress.json, bookmarks.json,
 and backups/progress-<timestamp>.json snapshots (newest 20 kept).
 """
 import json
+import re
 import time
 from pathlib import Path
 
@@ -75,7 +76,7 @@ def _snapshot_progress(library: Path) -> None:
     try:
         backups = path.parent / BACKUP_DIR
         backups.mkdir(parents=True, exist_ok=True)
-        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime()) + f"-{_now_ms() % 1000:03d}"
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime()) + f"-{now_ms() % 1000:03d}"
         dest = backups / f"progress-{stamp}.json"
         dest.write_bytes(path.read_bytes())
         files = sorted(backups.glob("progress-*.json"))
@@ -95,6 +96,46 @@ def _save_sidecar(path: Path, data: dict) -> None:
 def save_progress(library: Path, data: dict) -> None:
     _snapshot_progress(library)
     _save_sidecar(_progress_path(library), data)
+
+
+_BACKUP_NAME_RE = re.compile(r"progress-\d{8}-\d{6}-\d{3}\.json")
+
+
+def _read_books(path: Path) -> dict | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("books"), dict):
+        return None
+    return {str(k): v for k, v in data["books"].items() if isinstance(v, dict)}
+
+
+def list_progress_backups(library: Path) -> list[dict]:
+    backups = library / PROGRESS_DIR / BACKUP_DIR
+    if not backups.exists():
+        return []
+    out = []
+    for path in sorted(backups.glob("progress-*.json"), reverse=True):
+        stamp = path.stem.removeprefix("progress-").rsplit("-", 1)[0]
+        try:
+            saved_ms = int(time.mktime(time.strptime(stamp, "%Y%m%d-%H%M%S")) * 1000)
+        except Exception:
+            saved_ms = 0
+        out.append({"name": path.name, "savedAt": saved_ms, "bookCount": len(_read_books(path) or {})})
+    return out
+
+
+def load_named_backup(library: Path, name: str) -> dict | None:
+    if not isinstance(name, str) or _BACKUP_NAME_RE.fullmatch(name) is None:
+        return None
+    path = library / PROGRESS_DIR / BACKUP_DIR / name
+    if not path.exists():
+        return None
+    clean = _read_books(path)
+    if clean is None:
+        return None
+    return {"version": 1, "books": clean}
 
 
 def _load_sidecar(library: Path, filename: str) -> dict:
