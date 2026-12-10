@@ -87,7 +87,6 @@ import com.lagradost.quicknovel.util.getBackgroundEffectState
 import com.lagradost.quicknovel.mvvm.Resource
 import com.lagradost.quicknovel.mvvm.observe
 import com.lagradost.quicknovel.mvvm.observeNullable
-import android.widget.Toast
 import com.lagradost.quicknovel.ui.CONFIG_COLOR
 import com.lagradost.quicknovel.ui.CONFIG_FONT
 import com.lagradost.quicknovel.ui.CONFIG_FONT_BOLD
@@ -259,6 +258,7 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
             ) ?: return@launch
             // Remote is genuinely newer: conceal only this seek so the switch
             // itself is not seen, then reveal at the remote line.
+            val previousIndex = viewModel.currentIndex
             shadowPositionPending = true
             binding.readNormalLayout.alpha = 0f
             viewModel.seekToChapter(target)
@@ -274,6 +274,10 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 kotlinx.coroutines.delay(700)
                 val inner = viewModel.innerCharToIndex(target, exactChar) ?: 0
                 viewModel.scrollToDesired(ScrollIndex(target, inner, exactChar))
+            }
+            if (target != previousIndex || (exactChar != null && exactChar > 0)) {
+                val chapterName = viewModel.book.getChapterTitle(target).asStringNull(ctx)
+                showToast(if (chapterName != null) "Synced from PC · $chapterName" else "Synced from PC")
             }
         } finally {
             shadowPositionPending = false
