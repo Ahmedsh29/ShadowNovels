@@ -101,6 +101,54 @@ internal fun SubSettingsFragment.triggerPreferenceClick(key: String) {
                 .addOnFailureListener { e -> showToast(e.message ?: "Could not scan QR code") }
         }
 
+        "shadow_progress_backups" -> {
+            val ctx = context ?: return
+            when {
+                !com.lagradost.quicknovel.shadowsync.ShadowSync.isEnabled(ctx) ->
+                    showToast("Turn on PC sync first")
+                com.lagradost.quicknovel.shadowsync.ShadowSync.pcUrl(ctx).isBlank() ->
+                    showToast("Set the PC companion URL first")
+                else -> {
+                    showToast("Loading backups…")
+                    ioSafe {
+                        val backups = com.lagradost.quicknovel.shadowsync.ShadowSync.listBackups(ctx)
+                        activity?.runOnUiThread {
+                            if (backups == null) {
+                                showToast("Couldn't load backups — check the PC connection")
+                            } else if (backups.isEmpty()) {
+                                showToast("No progress backups yet")
+                            } else {
+                                val fmt = java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault())
+                                val labels = backups.map {
+                                    "${fmt.format(java.util.Date(it.savedAt))} · ${it.bookCount} book${if (it.bookCount == 1) "" else "s"}"
+                                }.toTypedArray()
+                                MaterialAlertDialogBuilder(ctx)
+                                    .setTitle("Restore progress backup")
+                                    .setItems(labels) { _, which ->
+                                        val entry = backups[which]
+                                        MaterialAlertDialogBuilder(ctx)
+                                            .setTitle("Restore this backup?")
+                                            .setMessage("Current progress is snapshotted first, so this can be undone by restoring that snapshot.")
+                                            .setPositiveButton("Restore") { _, _ ->
+                                                ioSafe {
+                                                    val ok = com.lagradost.quicknovel.shadowsync.ShadowSync.restoreBackup(ctx, entry.name)
+                                                    activity?.runOnUiThread {
+                                                        showToast(if (ok) "Progress restored" else "Restore failed")
+                                                    }
+                                                }
+                                            }
+                                            .setNegativeButton("Cancel", null)
+                                            .show()
+                                    }
+                                    .setNegativeButton("Cancel", null)
+                                    .show()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         "shadow_sync_now" -> {
             val ctx = context ?: return
             when {

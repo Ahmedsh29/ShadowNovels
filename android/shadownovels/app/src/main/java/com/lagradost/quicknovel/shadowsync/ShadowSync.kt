@@ -73,6 +73,12 @@ object ShadowSync {
         val device: String = "phone",
     )
 
+    data class BackupEntry(
+        val name: String,
+        val savedAt: Long,
+        val bookCount: Int,
+    )
+
     data class ConnectionTest(val ok: Boolean, val message: String)
 
     data class ChapterHit(
@@ -577,6 +583,29 @@ object ShadowSync {
         runCatching {
             context.getKey<Long>(EPUB_CURRENT_POSITION_READ_AT, "$name/$chapterIndex")
         }.getOrNull() ?: 0L
+
+    /** Progress snapshots held by the PC companion, newest first; null when unreachable. */
+    suspend fun listBackups(context: Context): List<BackupEntry>? = withContext(Dispatchers.IO) {
+        if (!isEnabled(context) || pcUrl(context).isBlank()) return@withContext null
+        val text = httpGetText("${pcUrl(context)}/api/progress/backups", readTimeout = 15000)
+            ?: return@withContext null
+        runCatching {
+            val arr = JSONObject(text).optJSONArray("backups") ?: return@withContext null
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val name = o.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                BackupEntry(name, o.optLong("savedAt"), o.optInt("bookCount"))
+            }
+        }.getOrNull()
+    }
+
+    /** Restore the named PC snapshot; the PC snapshots current progress first. */
+    suspend fun restoreBackup(context: Context, name: String): Boolean = withContext(Dispatchers.IO) {
+        if (!isEnabled(context) || pcUrl(context).isBlank()) return@withContext false
+        val ok = httpPostJson("${pcUrl(context)}/api/progress/restore", JSONObject().put("backup", name))
+        if (ok) recordSync(context, true, "Progress restored")
+        ok
+    }
 
     /** Fetch-only progress read: no prefs side effects (background worker use). */
     suspend fun fetchProgress(context: Context, bookId: String): Progress? = withContext(Dispatchers.IO) {

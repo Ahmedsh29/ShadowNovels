@@ -42,14 +42,16 @@ try:
     from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from syncstore import (
         BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
-        list_fonts, load_bookmarks, load_highlights, load_progress, merge_bookmarks, merge_highlights,
+        list_fonts, list_progress_backups, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        merge_bookmarks, merge_highlights,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
 except ImportError:  # running as pc.shadownovels from the repo root
     from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from pc.syncstore import (
         BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
-        list_fonts, load_bookmarks, load_highlights, load_progress, merge_bookmarks, merge_highlights,
+        list_fonts, list_progress_backups, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        merge_bookmarks, merge_highlights,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
 
@@ -252,6 +254,9 @@ class Handler(BaseHTTPRequestHandler):
             with _lock:
                 prog = load_progress(self.library)
             return self._json(HTTPStatus.OK, prog)
+        if path == "/api/progress/backups":
+            with _lock:
+                return self._json(HTTPStatus.OK, {"backups": list_progress_backups(self.library)})
         if path == "/api/progress/backup/latest":
             backups = sorted((self.library / PROGRESS_DIR / BACKUP_DIR).glob("progress-*.json"))
             latest = backups[-1] if backups else None
@@ -476,10 +481,29 @@ class Handler(BaseHTTPRequestHandler):
                 incoming = self._read_json()
             except Exception as e:
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            backup_name = incoming.get("backup")
+            if isinstance(backup_name, str) and backup_name:
+                with _lock:
+                    merged = load_named_backup(self.library, backup_name)
+                    if merged is None:
+                        return self._json(HTTPStatus.NOT_FOUND, {"error": "backup not found"})
+                    # Republish as a fresh PC-authored record set so clients
+                    # adopt it on next pull regardless of snapshot age/device.
+                    stamp = now_ms()
+                    for rec in merged["books"].values():
+                        rec["updatedAt"] = stamp
+                        rec["device"] = "pc"
+                    save_progress(self.library, merged)
+                _sse_publish("progress", {"books": merged.get("books", {})})
+                return self._json(HTTPStatus.OK, merged)
             books_in = incoming.get("books")
             if not isinstance(books_in, dict):
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": "restore payload must carry a books object"})
             clean = {str(k): v for k, v in books_in.items() if isinstance(v, dict)}
+            stamp = now_ms()
+            for rec in clean.values():
+                rec["updatedAt"] = stamp
+                rec["device"] = "pc"
             with _lock:
                 merged = {"version": 1, "books": clean}
                 save_progress(self.library, merged)

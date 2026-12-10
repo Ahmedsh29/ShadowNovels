@@ -126,8 +126,9 @@ The phone and the browser talk to the PC companion over a small JSON API. The re
 - `GET /api/cover?name=`: extracted cover image
 - `GET /api/search?q=`: chapter-title search across the library
 - `GET /api/progress` · `POST /api/progress`: read / merge progress (last-write-wins by `updatedAt`)
+- `GET /api/progress/backups`: list timestamped progress snapshots (newest first)
 - `GET /api/progress/backup/latest`: newest timestamped progress snapshot
-- `POST /api/progress/restore`: replace progress with a supplied snapshot
+- `POST /api/progress/restore`: replace progress with a supplied snapshot, or with `{"backup": "<name>"}` for a server-side snapshot
 - `GET /api/bookmarks` · `POST /api/bookmarks`: read / merge bookmarks
 - `GET /api/highlights` · `POST /api/highlights`: read / merge highlights
 - `GET /api/fonts` · `GET /api/fonts/<name>` · `POST /api/fonts?name=`: list / fetch / upload fonts

@@ -102,6 +102,7 @@ export function App() {
   const tocAnim = useAnimatedOpen(tocOpen);
   const appearanceAnim = useAnimatedOpen(appearanceOpen);
   const pairingAnim = useAnimatedOpen(pairingOpen);
+  const backupsQ = useQuery({ queryKey: ["progress-backups"], queryFn: api.progressBackups, enabled: pairingOpen });
   const findAnim = useAnimatedOpen(findOpen);
   const highlightsAnim = useAnimatedOpen(highlightsOpen);
   const librarySearchAnim = useAnimatedOpen(librarySearchOpen);
@@ -943,13 +944,26 @@ export function App() {
     } catch (e) { setStatus("Backup download failed: " + statusFromError(e)); }
   }
 
+  async function finishRestore() {
+    await qc.invalidateQueries({ queryKey: ["books"] });
+    await qc.invalidateQueries({ queryKey: ["progress-backups"] });
+    setStatus("Progress restored from backup.");
+    setSyncNote("Progress restored from backup.");
+  }
+
   async function restoreBackup(file?: File | null) {
     if (!file) return;
     try {
       const payload = JSON.parse(await file.text()) as unknown;
       await api.restoreProgress(payload);
-      await qc.invalidateQueries({ queryKey: ["books"] });
-      setStatus("Progress restored from backup.");
+      await finishRestore();
+    } catch (e) { setStatus("Restore failed: " + statusFromError(e)); }
+  }
+
+  async function restoreBackupByName(name: string) {
+    try {
+      await api.restoreProgressBackup(name);
+      await finishRestore();
     } catch (e) { setStatus("Restore failed: " + statusFromError(e)); }
   }
 
@@ -1098,7 +1112,7 @@ export function App() {
             )}
 
             {pairingAnim.mounted && (
-              <PairingDrawer animClass={pairingAnim.closing ? "anim-drawer-out" : undefined} pairUrl={pairUrl} appLink={appLink} pairPayload={pairPayload} urls={infoQ.data?.urls || [window.location.origin]} syncStatus={syncStatus} onClose={() => closeDrawers()} onDownloadBackup={() => void downloadBackup()} onRestore={(f) => void restoreBackup(f)} drawerRef={pairingDrawerRef} />
+              <PairingDrawer animClass={pairingAnim.closing ? "anim-drawer-out" : undefined} pairUrl={pairUrl} appLink={appLink} pairPayload={pairPayload} urls={infoQ.data?.urls || [window.location.origin]} syncStatus={syncStatus} onClose={() => closeDrawers()} onDownloadBackup={() => void downloadBackup()} onRestore={(f) => void restoreBackup(f)} backups={backupsQ.data?.backups || []} onRestoreBackup={(n) => void restoreBackupByName(n)} drawerRef={pairingDrawerRef} />
             )}
 
             {librarySearchAnim.mounted && (
