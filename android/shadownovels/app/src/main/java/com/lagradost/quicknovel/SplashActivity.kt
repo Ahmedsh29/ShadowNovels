@@ -45,12 +45,16 @@ class SplashActivity : AppCompatActivity() {
                 .setInterpolator(DecelerateInterpolator(1.4f)).start()
         }
 
+        // Dwell matches the intro animations above (last one ends at
+        // 140ms delay + 360ms duration). Nothing functional waits on this:
+        // plugins load async from BaseApplication and the library is
+        // DB-backed, both verified with a direct MainActivity launch.
         Handler(Looper.getMainLooper()).postDelayed({
             val intent = Intent(this, MainActivity::class.java)
             intent.putExtras(this.intent)
             startActivity(intent)
             finish()
             overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }, 1200)
+        }, 500)
     }
 }
