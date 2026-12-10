@@ -284,11 +284,12 @@ class QuickBook(val data: QuickStreamData) : AbstractBook() {
     }
 
     override fun getChapterTitle(index: Int): UiText {
-        return data.data[index].name.toUiText()
+        return data.data.getOrNull(index)?.name?.toUiText()
+            ?: txt(R.string.chapter_format, (index + 1).toString())
     }
 
     override fun getLoadingStatus(index: Int): String {
-        return data.data[index].url
+        return data.data.getOrNull(index)?.url ?: ""
     }
 
     override fun getChapterHref(index: Int): String? = data.data.getOrNull(index)?.url
@@ -407,7 +408,7 @@ class RegularBook(val data: EpubBook) : AbstractBook() {
     }
 
     override fun getChapterTitle(index: Int): UiText {
-        val ref = data.tableOfContents.tocReferences?.get(index)
+        val ref = data.tableOfContents.tocReferences?.getOrNull(index)
         val title = ref?.title?.takeIf { it.isNotBlank() }
         if (title != null) return title.toUiText()
         val href = ref?.resource?.href ?: ""
