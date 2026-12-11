@@ -188,7 +188,8 @@ fun ReadActivity2.showChapterPane(titles: ArrayList<String>, currentIndex: Int) 
                     currentIndex = currentIndex,
                     onChapterSelected = { index ->
                         viewModel.seekToChapter(index)
-                        if (!isWideReader()) hideChapterPane()
+                        // Wide: stay open and refresh the highlighted row.
+                        if (isWideReader()) showChapterPane(titles, index) else hideChapterPane()
                     },
                     onSearchAllBooks = {
                         showLibraryChapterSearch()
