@@ -244,6 +244,32 @@ def merge_progress(current: dict, incoming: dict) -> dict:
             continue
         rec_ts = int(rec.get("updatedAt", 0))
         prev_ts = int(prev.get("updatedAt", 0))
+        # Stale cross-device push guard: a push from the other device whose
+        # percent is BEHIND the stored record, arriving shortly after it,
+        # is a stale re-push (e.g. PC web re-saving its cached position
+        # after the phone already read ahead), not a genuine rewind.
+        # Keeping the stored record prevents the phone from adopting the
+        # older position on its next pull. Genuine rewinds long after the
+        # stored write still win below.
+        _inc_dev = str(rec.get("device") or "")
+        _prev_dev = str(prev.get("device") or "")
+        _inc_pct = rec.get("percent")
+        _prev_pct = prev.get("percent")
+        if (
+            _inc_dev
+            and _prev_dev
+            and _inc_dev != _prev_dev
+            and isinstance(_inc_pct, (int, float))
+            and isinstance(_prev_pct, (int, float))
+            and _inc_pct > 0
+            and _prev_pct > 0
+            and _inc_pct < _prev_pct
+            and prev_ts <= rec_ts < prev_ts + 3_600_000
+        ):
+            merged = dict(rec)
+            merged.update(prev)
+            cur_books[bid] = merged
+            continue
         if rec_ts >= prev_ts:
             merged = dict(prev)
             merged.update(rec)  # newer fields win, but keep fields only prev had
