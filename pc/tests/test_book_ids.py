@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from shadownovels import _book_hash_id, _book_slug, _hash_cache_clear, _register_catalog_aliases
+from shadownovels import _book_hash_id, _book_slug, _hash_cache_clear, _register_catalog_aliases, list_books
 import shadownovels
 from syncstore import (
     canonical_id, load_aliases, rekey_bookmarks, rekey_highlights,
@@ -74,6 +74,18 @@ def _progress_rec(**kw):
     rec = {"id": "x", "name": "X"}
     rec.update(kw)
     return rec
+
+
+class ListBooksFilterTest(unittest.TestCase):
+    def test_series_volumes_hidden_root_books_listed(self):
+        lib = Path(tempfile.mkdtemp())
+        (lib / "Shadow Slave.epub").write_bytes(b"omnibus")
+        vol = lib / "Shadow Slave"
+        vol.mkdir()
+        (vol / "Shadow Slave 01.epub").write_bytes(b"vol1")
+        (vol / "Shadow Slave 02.epub").write_bytes(b"vol2")
+        names = [b["name"] for b in list_books(lib)]
+        self.assertEqual(names, ["Shadow Slave.epub"])
 
 
 class AliasPrecedenceTest(unittest.TestCase):
