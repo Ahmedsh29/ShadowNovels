@@ -30,6 +30,9 @@ import android.widget.LinearLayout
 import android.net.Uri
 import androidx.preference.PreferenceManager
 import com.facebook.shimmer.ShimmerFrameLayout
+import com.lagradost.quicknovel.ui.reader.hideChapterPane
+import com.lagradost.quicknovel.ui.reader.isWideReader
+import com.lagradost.quicknovel.ui.reader.showChapterPane
 import com.lagradost.quicknovel.ui.roundedbg.RoundedBgTextView
 import com.lagradost.quicknovel.util.UsageStatsManager
 import com.lagradost.quicknovel.util.DrawerHelper
@@ -261,6 +264,15 @@ internal fun ReadActivity2.setupReaderChromeObservers() {
                 (0 until n).map { "Chapter ${it + 1}" }
             })
             val currentChapter = viewModel.desiredIndex?.index ?: -1
+            // Adaptive (spec #52): wide windows get the persistent side pane.
+            if (isWideReader()) {
+                if (chapterPaneView?.visibility == android.view.View.VISIBLE) {
+                    hideChapterPane()
+                } else {
+                    showChapterPane(titlesList, currentChapter)
+                }
+                return@setOnClickListener
+            }
             val sheet = com.lagradost.quicknovel.ui.reader.ChapterListBottomSheet.newInstance(
                 titlesList,
                 currentChapter,

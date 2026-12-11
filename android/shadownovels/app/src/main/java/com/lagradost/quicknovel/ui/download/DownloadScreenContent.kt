@@ -331,9 +331,15 @@ internal fun DownloadPagerContent(
                             }
                         }
 
+                        // Adaptive span (spec #52): wider windows get more columns.
+                        val shelfCols = when {
+                            androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840 -> 6
+                            androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 -> 5
+                            else -> 3
+                        }
                         LazyVerticalGrid(
                             state = gridState,
-                            columns = GridCells.Fixed(3),
+                            columns = GridCells.Fixed(shelfCols),
                             userScrollEnabled = !isSwipingPage,
                             modifier = Modifier
                                 .fillMaxSize(),

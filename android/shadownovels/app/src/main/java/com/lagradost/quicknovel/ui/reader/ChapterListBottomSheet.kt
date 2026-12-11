@@ -32,7 +32,12 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.google.android.material.color.MaterialColors
 import com.lagradost.quicknovel.R
+import com.lagradost.quicknovel.ReadActivity2
 import com.lagradost.quicknovel.ui.theme.QuickNovelTheme
 import com.lagradost.quicknovel.ui.theme.glassCard
 import com.lagradost.quicknovel.util.DrawerHelper
@@ -139,6 +144,84 @@ class ChapterListBottomSheet : BottomSheetDialogFragment() {
 
     override fun getTheme(): Int {
         return R.style.BottomSheetDrawerTheme
+    }
+}
+
+const val CHAPTER_PANE_WIDTH_DP = 340
+
+/** Wide-window threshold for the adaptive chapter pane (spec #52). */
+fun ReadActivity2.isWideReader(): Boolean =
+    resources.configuration.screenWidthDp >= 600
+
+/**
+ * Persistent left chapter pane for wide windows (spec #52): hosts the same
+ * ChapterSelectionCompose as the bottom sheet, shifting the reader layout
+ * right by the pane width. Narrow windows keep the bottom sheet.
+ */
+fun ReadActivity2.showChapterPane(titles: ArrayList<String>, currentIndex: Int) {
+    val paneWidthPx = (CHAPTER_PANE_WIDTH_DP * resources.displayMetrics.density).toInt()
+    var pane = chapterPaneView
+    if (pane == null) {
+        pane = FrameLayout(this).apply {
+            id = View.generateViewId()
+            layoutParams = FrameLayout.LayoutParams(
+                paneWidthPx,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                Gravity.START
+            )
+            setBackgroundColor(
+                MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface)
+            )
+            elevation = 12f
+        }
+        chapterPaneView = pane
+        binding.readerContainer.addView(pane)
+    }
+    pane.removeAllViews()
+    val compose = ComposeView(this).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            QuickNovelTheme {
+                ChapterSelectionCompose(
+                    titles = titles,
+                    currentIndex = currentIndex,
+                    onChapterSelected = { index ->
+                        viewModel.seekToChapter(index)
+                        if (!isWideReader()) hideChapterPane()
+                    },
+                    onSearchAllBooks = {
+                        showLibraryChapterSearch()
+                        if (!isWideReader()) hideChapterPane()
+                    }
+                )
+            }
+        }
+    }
+    compose.setViewTreeLifecycleOwner(this)
+    compose.setViewTreeViewModelStoreOwner(this)
+    compose.setViewTreeSavedStateRegistryOwner(this)
+    pane.addView(compose)
+    pane.visibility = View.VISIBLE
+    applyChapterPaneMargin()
+}
+
+fun ReadActivity2.hideChapterPane() {
+    chapterPaneView?.visibility = View.GONE
+    applyChapterPaneMargin()
+}
+
+fun ReadActivity2.applyChapterPaneMargin() {
+    val layout = binding.readNormalLayout
+    val lp = layout.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+    val paneVisible = chapterPaneView?.visibility == View.VISIBLE
+    val target = if (paneVisible) {
+        (CHAPTER_PANE_WIDTH_DP * resources.displayMetrics.density).toInt()
+    } else {
+        0
+    }
+    if (lp.leftMargin != target) {
+        lp.leftMargin = target
+        layout.layoutParams = lp
     }
 }
 

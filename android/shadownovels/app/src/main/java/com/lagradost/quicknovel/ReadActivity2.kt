@@ -32,6 +32,8 @@ import android.net.Uri
 import androidx.preference.PreferenceManager
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.lagradost.quicknovel.ui.roundedbg.RoundedBgTextView
+import com.lagradost.quicknovel.ui.reader.applyChapterPaneMargin
+import com.lagradost.quicknovel.ui.reader.hideChapterPane
 import com.lagradost.quicknovel.util.UsageStatsManager
 import com.lagradost.quicknovel.util.DrawerHelper
 import androidx.activity.result.contract.ActivityResultContracts
@@ -230,6 +232,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         // we save this just in case the user fucks it up somehow
         postDesired(binding.realText)
         super.onConfigurationChanged(newConfig)
+        // Adaptive chapter pane (spec #52): leaving wide mode hides it.
+        if (chapterPaneView?.visibility == android.view.View.VISIBLE) {
+            if (resources.configuration.screenWidthDp < 600) hideChapterPane() else applyChapterPaneMargin()
+        }
     }
 
     override fun onResume() {
@@ -256,6 +262,9 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     internal var shadowOpeningAnimator: android.animation.Animator? = null
     internal var shadowPushJob: kotlinx.coroutines.Job? = null
     internal var didUploadShadowBook = false
+
+    /** Adaptive chapter pane (wide windows only, spec #52); created lazily. */
+    internal var chapterPaneView: android.widget.FrameLayout? = null
     override fun onPause() {
         viewModel.leftApp()
         super.onPause()
