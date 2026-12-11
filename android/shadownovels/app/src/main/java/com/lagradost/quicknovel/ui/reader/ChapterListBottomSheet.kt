@@ -33,11 +33,12 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.google.android.material.color.MaterialColors
 import com.lagradost.quicknovel.R
 import com.lagradost.quicknovel.ReadActivity2
+import com.lagradost.quicknovel.seekToChapter
+import com.lagradost.quicknovel.showLibraryChapterSearch
 import com.lagradost.quicknovel.ui.theme.QuickNovelTheme
 import com.lagradost.quicknovel.ui.theme.glassCard
 import com.lagradost.quicknovel.util.DrawerHelper
