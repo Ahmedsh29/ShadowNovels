@@ -212,24 +212,6 @@ export function highlightsToMarkdown(recs: HighlightRec[], bookName: string): st
   return lines.join("\n");
 }
 
-function tsvField(s: string): string {
-  return s.replace(/\t/g, " ").replace(/\r\n|\r|\n/g, "<br>");
-}
-
-/** Anki TSV import (Front/Back/Tags) for a flat highlight list (spec #53). */
-export function highlightsToAnkiTsv(recs: HighlightRec[]): string {
-  const live = liveHighlights(recs);
-  const lines = ["#separator:tab", "#html:true", "#columns:Front\tBack\tTags"];
-  for (const r of live) {
-    const book = r.name || "Unknown book";
-    const front = tsvField(r.note ? `${r.text}\n— ${r.note}` : r.text);
-    const back = tsvField(`${book} · ${highlightChapterLabel(r)}`);
-    const tags = book.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    lines.push(`${front}\t${back}\t${tags}`);
-  }
-  return lines.join("\n") + "\n";
-}
-
 export function downloadTextFile(filename: string, text: string, mime: string): void {
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
