@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { api, fmtWhen, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs } from "./main";
@@ -14,20 +14,111 @@ type ContentsDrawerProps = {
   totalChapters: number;
   tocQuery: string;
   onTocQueryChange: (value: string) => void;
-  onJumpToCurrent: () => void;
   isCurrent: (item: TocItem) => boolean;
   onSelect: (item: TocItem) => void;
   onClose: () => void;
   drawerRef: RefObject<HTMLElement | null>;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  activeRef: RefObject<HTMLButtonElement | null>;
   pinned: boolean;
   onTogglePin: () => void;
   animClass?: string;
 };
 
+const TOC_PAD = 8;
+const TOC_OVERSCAN = 320;
+
 export function ContentsDrawer(p: ContentsDrawerProps) {
   const rootCls = `${p.animClass ?? "anim-drawer-in"} ${p.pinned ? "relative flex w-full max-w-[360px] shrink-0 flex-col border-l border-line bg-panel max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:shadow-2xl" : "absolute inset-y-0 right-0 z-20 flex w-full max-w-[360px] flex-col border-l border-line bg-panel shadow-2xl"}`;
+  // Virtualized list (spec #46 / backlog #9): only rows intersecting the
+  // viewport (+overscan) are mounted; heights are measured from the first
+  // rendered row of each kind, then prefix-summed for spacer offsets.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [vp, setVp] = useState({ top: 0, h: 600 });
+  const [heights, setHeights] = useState({ group: 36, chapter: 40 });
+  const measured = useRef({ group: false, chapter: false });
+  const rafPending = useRef(false);
+
+  const offsets = useMemo(() => {
+    const out = new Array<number>(p.rows.length + 1).fill(0);
+    for (let i = 0; i < p.rows.length; i++) {
+      out[i + 1] = out[i] + (p.rows[i].kind === "group" ? heights.group : heights.chapter);
+    }
+    return out;
+  }, [p.rows, heights]);
+
+  const currentIdx = useMemo(
+    () => p.rows.findIndex((r) => r.kind === "chapter" && p.isCurrent(r.item)),
+    [p.rows, p.isCurrent]
+  );
+
+  const jumpToCurrent = useCallback(() => {
+    const c = scrollRef.current;
+    if (!c || currentIdx < 0) return;
+    c.scrollTop = Math.max(0, TOC_PAD + offsets[currentIdx] - c.clientHeight / 2);
+  }, [currentIdx, offsets]);
+
+  const jumpKeyRef = useRef("");
+  useEffect(() => {
+    if (p.tocQuery || currentIdx < 0) return;
+    const first = p.rows.find((r) => r.kind === "chapter");
+    const key = `${p.rows.length}|${currentIdx}|${first && first.kind === "chapter" ? first.item.href : ""}`;
+    if (jumpKeyRef.current === key) return;
+    jumpKeyRef.current = key;
+    jumpToCurrent();
+  }, [p.rows, p.tocQuery, currentIdx, jumpToCurrent]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setVp({ top: el.scrollTop, h: el.clientHeight });
+    const ro = new ResizeObserver(() => setVp({ top: el.scrollTop, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const onScroll = () => {
+    if (rafPending.current) return;
+    rafPending.current = true;
+    requestAnimationFrame(() => {
+      rafPending.current = false;
+      const el = scrollRef.current;
+      if (el) setVp({ top: el.scrollTop, h: el.clientHeight });
+    });
+  };
+
+  const start = useMemo(() => {
+    const from = Math.max(0, vp.top - TOC_PAD - TOC_OVERSCAN);
+    let lo = 0;
+    let hi = p.rows.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (offsets[mid + 1] <= from) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }, [vp.top, offsets, p.rows.length]);
+
+  const end = useMemo(() => {
+    const to = vp.top - TOC_PAD + vp.h + TOC_OVERSCAN;
+    let lo = start;
+    let hi = p.rows.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (offsets[mid] < to) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+  }, [vp.top, vp.h, offsets, p.rows.length, start]);
+
+  const measureChapter = (el: HTMLButtonElement | null) => {
+    if (el && !measured.current.chapter) {
+      measured.current.chapter = true;
+      setHeights((h) => ({ ...h, chapter: el.offsetHeight || h.chapter }));
+    }
+  };
+  const measureGroup = (el: HTMLDivElement | null) => {
+    if (el && !measured.current.group) {
+      measured.current.group = true;
+      setHeights((h) => ({ ...h, group: el.offsetHeight || h.group }));
+    }
+  };
   return (
     <aside id="contents-drawer" ref={p.drawerRef} role="dialog" aria-label="Contents" className={rootCls}>
       <div className="flex items-start justify-between gap-3 border-b border-line p-4">
@@ -43,24 +134,34 @@ export function ContentsDrawer(p: ContentsDrawerProps) {
           <input className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.tocQuery} onChange={(e) => p.onTocQueryChange(e.target.value)} placeholder="Chapter title or number" />
         </label>
       </div>
-      <div ref={p.scrollRef} className="relative min-h-0 flex-1 overflow-auto p-2">
+      <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-auto p-2">
         {p.totalChapters === 0 && <div className="p-3 font-serif text-sm text-muted">No table of contents found for this EPUB.</div>}
         {p.totalChapters > 0 && p.rows.length === 0 && <div className="p-3 font-serif text-sm text-muted">No chapters match this search.</div>}
-        {p.rows.map((row, i) => row.kind === "group" ? (
-          <div key={`group-${row.label}-${i}`} className="px-3 pt-4 pb-1 font-mono text-label uppercase tracking-caption text-muted">{row.label} · {row.count}</div>
-        ) : (() => {
-          const active = p.isCurrent(row.item);
-          return (
-            <button key={row.item.id || row.item.href} ref={active ? p.activeRef : undefined} aria-current={active ? "true" : undefined} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left ${active ? "bg-selected" : "hover:bg-row-hover"}`} onClick={() => p.onSelect(row.item)}>
-              <span className={`truncate font-serif text-base ${active ? "font-semibold text-ink" : "text-soft"}`}>{row.label}</span>
-              <span className="shrink-0 font-mono text-label text-muted">{String(row.num).padStart(3, "0")}</span>
-            </button>
-          );
-        })())}
+        {p.rows.length > 0 && (
+          <>
+            <div style={{ height: offsets[start] }} aria-hidden="true" />
+            {p.rows.slice(start, end).map((row, i) => {
+              const idx = start + i;
+              if (row.kind === "group") {
+                return (
+                  <div key={`group-${row.label}-${idx}`} ref={measureGroup} className="px-3 pt-4 pb-1 font-mono text-label uppercase tracking-caption text-muted">{row.label} · {row.count}</div>
+                );
+              }
+              const active = p.isCurrent(row.item);
+              return (
+                <button key={row.item.id || row.item.href} ref={measureChapter} aria-current={active ? "true" : undefined} aria-posinset={row.num} aria-setsize={p.totalChapters} className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left ${active ? "bg-selected" : "hover:bg-row-hover"}`} onClick={() => p.onSelect(row.item)}>
+                  <span className={`truncate font-serif text-base ${active ? "font-semibold text-ink" : "text-soft"}`}>{row.label}</span>
+                  <span className="shrink-0 font-mono text-label text-muted">{String(row.num).padStart(3, "0")}</span>
+                </button>
+              );
+            })}
+            <div style={{ height: offsets[p.rows.length] - offsets[end] }} aria-hidden="true" />
+          </>
+        )}
       </div>
       <div className="flex items-center justify-between border-t border-line px-4 py-3 font-mono text-label uppercase tracking-caption text-muted">
         <span>{p.totalChapters.toLocaleString()} chapters</span>
-        <button className="hover:text-ink" onClick={() => p.onJumpToCurrent()}>Jump to current</button>
+        <button className="hover:text-ink" onClick={jumpToCurrent}>Jump to current</button>
       </div>
     </aside>
   );

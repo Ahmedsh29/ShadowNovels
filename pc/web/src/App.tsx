@@ -118,8 +118,6 @@ export function App() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const viewerRef = useRef<HTMLDivElement | null>(null);
-  const tocScrollRef = useRef<HTMLDivElement | null>(null);
-  const tocActiveRef = useRef<HTMLButtonElement | null>(null);
   const lastToggleRef = useRef<HTMLButtonElement | null>(null);
   const tocDrawerRef = useRef<HTMLElement | null>(null);
   const appearanceDrawerRef = useRef<HTMLElement | null>(null);
@@ -429,11 +427,6 @@ export function App() {
     else if (booksQ.data.books.length === 1) void openBook(booksQ.data.books[0]);
   }, [booksQ.data]);
 
-  useEffect(() => {
-    if (!tocOpen) return;
-    scrollTocToCurrent();
-  }, [tocOpen, toc]);
-
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
@@ -493,13 +486,6 @@ export function App() {
     const open = tocOpen ? tocDrawerRef.current : appearanceOpen ? appearanceDrawerRef.current : pairingOpen ? pairingDrawerRef.current : null;
     if (open) open.querySelector<HTMLElement>("button, input, select, [href]")?.focus();
   }, [tocOpen, appearanceOpen, pairingOpen]);
-
-  function scrollTocToCurrent() {
-    requestAnimationFrame(() => {
-      const c = tocScrollRef.current; const el = tocActiveRef.current;
-      if (c && el) c.scrollTop = Math.max(0, el.offsetTop - c.clientHeight / 2);
-    });
-  }
 
   function scheduleSave(rec: ProgressRec) {
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
@@ -1094,7 +1080,7 @@ export function App() {
             </section>
 
             {tocAnim.mounted && (
-              <ContentsDrawer animClass={tocAnim.closing ? "anim-drawer-out" : undefined} rows={tocRows} totalChapters={totalChapters} tocQuery={tocQuery} onTocQueryChange={setTocQuery} onJumpToCurrent={() => scrollTocToCurrent()} isCurrent={isCurrentToc} onSelect={(item) => { void renditionRef.current?.display(item.href); if (prefs.pinnedDrawer !== "toc") setTocOpen(false); }} onClose={() => closeDrawers()} drawerRef={tocDrawerRef} scrollRef={tocScrollRef} activeRef={tocActiveRef} pinned={prefs.pinnedDrawer === "toc"} onTogglePin={() => togglePin("toc")} />
+              <ContentsDrawer animClass={tocAnim.closing ? "anim-drawer-out" : undefined} rows={tocRows} totalChapters={totalChapters} tocQuery={tocQuery} onTocQueryChange={setTocQuery} isCurrent={isCurrentToc} onSelect={(item) => { void renditionRef.current?.display(item.href); if (prefs.pinnedDrawer !== "toc") setTocOpen(false); }} onClose={() => closeDrawers()} drawerRef={tocDrawerRef} pinned={prefs.pinnedDrawer === "toc"} onTogglePin={() => togglePin("toc")} />
             )}
 
             {appearanceAnim.mounted && (
