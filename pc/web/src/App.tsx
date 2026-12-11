@@ -1024,6 +1024,7 @@ export function App() {
           sort={sort} onSortChange={setSort}
           onRefresh={() => void qc.invalidateQueries({ queryKey: ["books"] })}
           shelfFilter={shelfFilter} onShelfFilterChange={setShelfFilter}
+          shelfView={prefs.shelfView} onShelfViewChange={(v) => setPrefs((prev) => ({ ...prev, shelfView: v }))}
           bookCount={books.length} connectionText={relSync}
           items={items} currentId={current?.id} bookmarks={bookmarks} coverFailed={coverFailed}
           onCoverError={(id) => setCoverFailed((prev) => ({ ...prev, [id]: true }))}

@@ -169,12 +169,12 @@ export type PinnedDrawer = "none" | "toc" | "appearance";
 export type ReaderPrefs = {
   theme: "paper" | "sepia" | "dark"; fontSize: number; lineHeight: number; width: number;
   sidebarMode: SidebarMode; sidebarWidth: number; pinnedDrawer: PinnedDrawer; autoHideChrome: boolean;
-  spread: boolean; fontFamily: string;
+  spread: boolean; fontFamily: string; shelfView: "list" | "gallery";
 };
 export const defaultPrefs: ReaderPrefs = {
   theme: "paper", fontSize: 19, lineHeight: 1.75, width: 860,
   sidebarMode: "open", sidebarWidth: SIDEBAR_WIDTH_DEFAULT, pinnedDrawer: "none", autoHideChrome: true,
-  spread: false, fontFamily: "serif",
+  spread: false, fontFamily: "serif", shelfView: "list",
 };
 export const PREFS_KEY = "shadownovels.reader.prefs";
 export function loadPrefs(): ReaderPrefs {
