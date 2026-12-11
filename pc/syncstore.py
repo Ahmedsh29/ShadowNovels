@@ -23,8 +23,11 @@ sees payloads; file layout, atomic writes, and backup rotation stay inside.
 Files live under <library>/.shadownovels/: progress.json, bookmarks.json,
 and backups/progress-<timestamp>.json snapshots (newest 20 kept).
 """
+import hmac
 import json
+import os
 import re
+import secrets
 import time
 from pathlib import Path
 
@@ -33,6 +36,7 @@ PROGRESS_FILE = "progress.json"
 BOOKMARKS_FILE = "bookmarks.json"
 HIGHLIGHTS_FILE = "highlights.json"
 ALIASES_FILE = "aliases.json"
+TOKEN_FILE = "token"
 BACKUP_DIR = "backups"
 BACKUP_KEEP = 20
 FONTS_DIR = "fonts"
@@ -378,6 +382,36 @@ def _bookmark_winner(a: dict, b: dict) -> dict:
 def rekey_bookmarks(data: dict, aliases: dict) -> bool:
     """Rewrite slug bookmark keys to canonical ids, merging duplicates."""
     return _rekey_books(data.setdefault("books", {}), aliases, _bookmark_winner)
+
+
+def load_or_create_token(library: Path) -> str:
+    """Pairing token (spec #39): persisted in .shadownovels/token (0600).
+
+    Generated on first start; deleting the file and restarting mints a new
+    token (the manual rotation path — phones then need re-pairing).
+    """
+    path = library / PROGRESS_DIR / TOKEN_FILE
+    try:
+        existing = path.read_text(encoding="utf-8").strip()
+    except Exception:
+        existing = ""
+    if existing:
+        return existing
+    token = secrets.token_urlsafe(32)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.write(fd, (token + "\n").encode("utf-8"))
+    finally:
+        os.close(fd)
+    return token
+
+
+def token_matches(provided: str | None, expected: str) -> bool:
+    """Constant-time token comparison; empty on either side never matches."""
+    if not provided or not expected:
+        return False
+    return hmac.compare_digest(provided, expected)
 
 
 def rekey_highlights(data: dict, aliases: dict) -> bool:

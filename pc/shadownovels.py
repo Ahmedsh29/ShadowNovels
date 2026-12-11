@@ -42,7 +42,7 @@ try:
     from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from syncstore import (
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
-        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
@@ -50,7 +50,7 @@ except ImportError:  # running as pc.shadownovels from the repo root
     from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from pc.syncstore import (
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
-        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
@@ -241,8 +241,49 @@ def html_page() -> str:
 
 
 
+def _is_loopback_addr(addr: str) -> bool:
+    return addr == "::1" or addr.startswith("127.")
+
+
+def _extract_bearer(header: str | None) -> str | None:
+    if not header:
+        return None
+    parts = header.split(None, 1)
+    if len(parts) == 2 and parts[0].lower() == "bearer":
+        tok = parts[1].strip()
+        return tok or None
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     library: Path = LIB_DEFAULT
+    token: str = ""
+
+    def _is_loopback(self) -> bool:
+        return _is_loopback_addr(self.client_address[0] if self.client_address else "")
+
+    def _authorized(self, qs: dict | None = None, allow_query: bool = False) -> bool:
+        """Pairing-token gate (spec #39). Loopback peers are the operator
+        machine itself (already fully trusted) and pass without a header;
+        LAN callers must present the token. `/api/events` additionally
+        accepts `?token=` because EventSource cannot set headers."""
+        if self._is_loopback():
+            return True
+        if token_matches(_extract_bearer(self.headers.get("Authorization")), self.token):
+            return True
+        if allow_query and qs:
+            return token_matches((qs.get("token") or [""])[0], self.token)
+        return False
+
+    def _gate(self, path: str, qs: dict | None = None) -> bool:
+        """True when the request may proceed; emits 401 otherwise. Public:
+        non-API paths (static shell) and GET /api/info."""
+        if not path.startswith("/api/") or path == "/api/info":
+            return True
+        if self._authorized(qs, allow_query=path == "/api/events"):
+            return True
+        self._json(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+        return False
 
     def log_message(self, fmt: str, *args: object) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -278,12 +319,22 @@ class Handler(BaseHTTPRequestHandler):
         u = urlsplit(self.path)
         path = posixpath.normpath(unquote(u.path))
         qs = parse_qs(u.query)
+        if not self._gate(path, qs):
+            return
         if path == "/":
-            body = html_page().encode("utf-8")
-            return self._send(HTTPStatus.OK, body, "text/html; charset=utf-8")
+            html = html_page()
+            # Operator machine only: hand the web app the pairing token so
+            # its API calls authenticate without any login step (spec #39).
+            if self._is_loopback() and self.token:
+                inject = f"<script>window.__SN_TOKEN__={json.dumps(self.token)}</script>"
+                html = html.replace("</head>", inject + "</head>", 1) if "</head>" in html else inject + html
+            return self._send(HTTPStatus.OK, html.encode("utf-8"), "text/html; charset=utf-8")
         if path == "/api/info":
             port = self.server.server_address[1]
-            return self._json(HTTPStatus.OK, {"name": "ShadowNovels PC", "version": "1", "port": port, "urls": _candidate_urls(port)})
+            resp = {"name": "ShadowNovels PC", "version": "1", "port": port, "urls": _candidate_urls(port)}
+            if self._is_loopback() and self.token:
+                resp["token"] = self.token
+            return self._json(HTTPStatus.OK, resp)
         if path == "/api/events":
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
@@ -433,6 +484,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         u = urlsplit(self.path)
         path = posixpath.normpath(unquote(u.path))
+        if not self._gate(path):
+            return
         if path == "/api/upload":
             name = (parse_qs(u.query).get("name") or [""])[0]
             try:
@@ -609,6 +662,8 @@ class Handler(BaseHTTPRequestHandler):
         path = posixpath.normpath(unquote(u.path))
         if path != "/api/book":
             return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+        if not self._gate(path):
+            return
         name = (parse_qs(u.query).get("name") or [""])[0]
         try:
             name = _safe_relpath(name)
@@ -696,7 +751,9 @@ def main(argv: list[str] | None = None) -> int:
     library = Path(args.library).expanduser().resolve()
     library.mkdir(parents=True, exist_ok=True)
     Handler.library = library
+    Handler.token = load_or_create_token(library)
     _migrate_store(library)
+    print("Pairing token ready: scan the QR in the web UI (Connect phone) to pair the app.")
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"ShadowNovels PC reader: http://{args.host}:{args.port}")
     print(f"Library: {library}")

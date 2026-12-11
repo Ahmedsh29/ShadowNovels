@@ -212,7 +212,7 @@ export function PairingDrawer(p: PairingDrawerProps) {
             <div key={u} className="rounded border border-track bg-well px-3 py-2 font-mono text-label text-soft break-all">{u}</div>
           ))}
         </div>
-        <p className="text-sm leading-6 text-muted">On phone: open ShadowNovels settings → PC sync → paste URL or scan QR, then tap “Test PC connection”.</p>
+        <p className="text-sm leading-6 text-muted">On phone: open ShadowNovels settings → PC sync → paste URL or scan QR (the QR includes the pairing token), then tap “Test PC connection”. The PC API rejects unpaired devices.</p>
       </div>
     </aside>
   );
