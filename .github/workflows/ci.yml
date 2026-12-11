@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pc-tests:
+    name: PC server tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run PC test suite
+        run: python3 -m unittest discover -s pc/tests
+
+  web:
+    name: Web lint, typecheck, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pc/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pc/web/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
+
+  # NOTE: no Android job. A cold Gradle compile of this app cannot finish
+  # inside the maintainer's 90-second budget (measured 5m50s for
+  # tests+lint+assemble; unit tests alone still exceed it cold), so Android
+  # verification stays local per-PR (testDebugUnitTest + lintDebug).
+  # Revisit only if a warm-cache run proves <90s end to end.
