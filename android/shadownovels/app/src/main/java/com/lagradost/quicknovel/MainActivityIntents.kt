@@ -135,6 +135,15 @@ import android.animation.ValueAnimator
 import android.widget.LinearLayout
 
 
+/** Import gate for shared files (spec #47): EPUB/PDF/MOBI/AZW3 by mime or name. */
+internal fun isImportableBook(mime: String, name: String): Boolean {
+    val m = mime.lowercase()
+    val lower = name.lowercase()
+    return m.contains("epub") || m.contains("pdf") || m.contains("mobi") ||
+        lower.endsWith(".epub") || lower.endsWith(".pdf") ||
+        lower.endsWith(".mobi") || lower.endsWith(".azw3")
+}
+
 internal fun MainActivity.importSharedFile(uri: android.net.Uri): Boolean {
     val ctx = this
     val resolver = ctx.contentResolver
@@ -148,9 +157,7 @@ internal fun MainActivity.importSharedFile(uri: android.net.Uri): Boolean {
     }
     val name = displayName ?: uri.lastPathSegment?.substringAfterLast('/') ?: "shared-book.epub"
     val lower = name.lowercase()
-    val isBook = mime.contains("epub") || mime.contains("pdf") || mime.contains("mobi") ||
-        lower.endsWith(".epub") || lower.endsWith(".pdf") || lower.endsWith(".mobi") || lower.endsWith(".azw3")
-    if (!isBook) return false
+    if (!isImportableBook(mime, name)) return false
     ioSafe {
         try {
             val dir = java.io.File(ctx.cacheDir, "shared-imports").apply { mkdirs() }
@@ -241,6 +248,29 @@ internal fun MainActivity.handleIntent(intent: Intent?) {
         }
         return
     }
+    if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+        @Suppress("DEPRECATION")
+        val streamUris: List<android.net.Uri> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION") intent.getParcelableArrayListExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+        } ?: emptyList()
+        if (streamUris.isNotEmpty()) {
+            var imported = 0
+            var rejected = 0
+            for (u in streamUris) {
+                if (importSharedFile(u)) imported++ else rejected++
+            }
+            showToast(
+                when {
+                    imported > 0 && rejected == 0 -> "Imported $imported book(s)"
+                    imported > 0 -> "Imported $imported book(s), skipped $rejected unsupported"
+                    else -> "Only EPUB/PDF book files can be imported"
+                }
+            )
+            return
+        }
+    }
     if (intent.action == Intent.ACTION_SEND) {
         val extraText = try {
             intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -258,6 +288,10 @@ internal fun MainActivity.handleIntent(intent: Intent?) {
             @Suppress("DEPRECATION") intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
         } ?: item?.uri
         if (streamUri != null && importSharedFile(streamUri)) {
+            return
+        }
+        if (streamUri != null && (streamUri.scheme == "content" || streamUri.scheme == "file")) {
+            showToast("Only EPUB/PDF book files can be imported")
             return
         }
 

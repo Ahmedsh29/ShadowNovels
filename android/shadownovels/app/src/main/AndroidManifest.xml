@@ -88,6 +88,14 @@
 
                 <data android:mimeType="*/*" />
             </intent-filter>
+
+            <intent-filter android:label="Import with ShadowNovels">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:mimeType="*/*" />
+            </intent-filter>
             <intent-filter android:label="Connect ShadowNovels PC">
                 <action android:name="android.intent.action.VIEW" />
 
