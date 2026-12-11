@@ -9,7 +9,7 @@ import {
 import { AppearanceDrawer, ContentsDrawer, FindDrawer, HelpDialog, HighlightsDrawer, LibrarySearchDrawer, PairingDrawer, type ContentsRow, type FindHit, type TocItem } from "./drawers";
 import { Sidebar } from "./sidebar";
 import {
-  api, bookLabel, bookSlug, clamp, connectionLabel, defaultPrefs, fmtWhen, isEditableTarget, loadPrefs,
+  api, bookLabel, clamp, connectionLabel, defaultPrefs, fmtWhen, isEditableTarget, loadPrefs,
   makeProgressRecord, pctLabel, pctValue, pickBestUrl, recMeta, savePrefs, sortBooks, statusFromError, subscribeEvents,
   type Book, type HighlightRec, type ProgressRec, type ReaderPrefs, type ShelfFilter, type SortMode,
   useAnimatedOpen,
@@ -911,7 +911,7 @@ export function App() {
       if (files?.length) setStatus("Only .epub files are supported.");
       return;
     }
-    const dupes = list.filter((f) => booksRef.current.some((b) => b.name === f.name || bookSlug(b.name) === bookSlug(f.name)));
+    const dupes = list.filter((f) => booksRef.current.some((b) => b.name === f.name));
     if (dupes.length) {
       const ok = window.confirm(`${dupes.length} already in library: ${dupes.map((d) => d.name).join(", ")}. Upload anyway (overwrite)?`);
       if (!ok) { setStatus("Upload cancelled."); return; }
@@ -927,7 +927,7 @@ export function App() {
     const fresh = await api.books();
     qc.setQueryData(["books"], fresh);
     if (list.length === 1 && done === 1) {
-      const uploaded = fresh.books.find((b) => bookSlug(b.name) === bookSlug(list[0].name));
+      const uploaded = fresh.books.find((b) => b.name === list[0].name);
       if (uploaded) await openBook(uploaded);
     }
     setStatus(failed ? `Uploaded ${done}, ${failed} failed.` : `Uploaded ${done} book${done === 1 ? "" : "s"}.`);

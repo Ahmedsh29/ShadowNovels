@@ -32,6 +32,7 @@ PROGRESS_DIR = ".shadownovels"
 PROGRESS_FILE = "progress.json"
 BOOKMARKS_FILE = "bookmarks.json"
 HIGHLIGHTS_FILE = "highlights.json"
+ALIASES_FILE = "aliases.json"
 BACKUP_DIR = "backups"
 BACKUP_KEEP = 20
 FONTS_DIR = "fonts"
@@ -289,3 +290,107 @@ def merge_progress(current: dict, incoming: dict) -> dict:
             merged.update(prev)
             cur_books[bid] = merged
     return current
+
+
+# --- Content-hash Book IDs (spec #33): legacy slug alias map + migration ---
+
+def load_aliases(library: Path) -> dict:
+    """Legacy slug -> canonical content-hash id map (aliases.json)."""
+    path = library / PROGRESS_DIR / ALIASES_FILE
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): str(v) for k, v in data.items() if isinstance(v, str)}
+
+
+def save_aliases(library: Path, aliases: dict) -> None:
+    _save_sidecar(library / PROGRESS_DIR / ALIASES_FILE,
+                  {str(k): str(v) for k, v in aliases.items()})
+
+
+def canonical_id(bid: str, aliases: dict) -> str:
+    """Resolve a (possibly legacy slug) book id to its canonical id."""
+    return aliases.get(bid, bid)
+
+
+def resolve_book_id(bid: str, aliases: dict) -> str:
+    return canonical_id(bid, aliases)
+
+
+def _progress_winner(a: dict, b: dict) -> dict:
+    """Duplicate-merge rule for progress: higher percent wins, tie -> newer."""
+    pa = a.get("percent") if isinstance(a.get("percent"), (int, float)) else 0
+    pb = b.get("percent") if isinstance(b.get("percent"), (int, float)) else 0
+    if pb > pa:
+        return b
+    if pa > pb:
+        return a
+    return b if int(b.get("updatedAt", 0)) >= int(a.get("updatedAt", 0)) else a
+
+
+def _rekey_books(books: dict, aliases: dict, pick) -> bool:
+    changed = False
+    out: dict = {}
+    for bid, rec in list(books.items()):
+        if not isinstance(rec, dict):
+            out[bid] = rec
+            continue
+        canon = canonical_id(str(bid), aliases)
+        rec = dict(rec)
+        if canon != bid:
+            changed = True
+            rec["id"] = canon
+        if canon in out and isinstance(out[canon], dict):
+            merged = pick(out[canon], rec)
+            merged = dict(merged)
+            merged["id"] = canon
+            out[canon] = merged
+        else:
+            out[canon] = rec
+    if changed or len(out) != len(books):
+        books.clear()
+        books.update(out)
+        return True
+    return changed
+
+
+def rekey_progress(data: dict, aliases: dict) -> bool:
+    """Rewrite slug progress keys to canonical ids, merging duplicates."""
+    return _rekey_books(data.setdefault("books", {}), aliases, _progress_winner)
+
+
+def _bookmark_winner(a: dict, b: dict) -> dict:
+    # Newer record's fields win; older fields fill gaps (merge semantics).
+    if int(b.get("updatedAt", 0)) >= int(a.get("updatedAt", 0)):
+        merged = dict(a)
+        merged.update(b)
+        return merged
+    merged = dict(b)
+    merged.update(a)
+    return merged
+
+
+def rekey_bookmarks(data: dict, aliases: dict) -> bool:
+    """Rewrite slug bookmark keys to canonical ids, merging duplicates."""
+    return _rekey_books(data.setdefault("books", {}), aliases, _bookmark_winner)
+
+
+def rekey_highlights(data: dict, aliases: dict) -> bool:
+    """Rewrite highlight bookId fields from legacy slugs to canonical ids."""
+    changed = False
+    for rec in (data.get("highlights") or {}).values():
+        if not isinstance(rec, dict):
+            continue
+        bid = rec.get("bookId")
+        if bid is None:
+            continue
+        canon = canonical_id(str(bid), aliases)
+        if canon != bid:
+            rec["bookId"] = canon
+            changed = True
+    return changed

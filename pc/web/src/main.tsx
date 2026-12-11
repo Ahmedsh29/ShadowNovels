@@ -116,11 +116,6 @@ export function bookLabel(name: string): string {
   return base.replace(/\.epub$/i, "");
 }
 
-/** Client mirror of the server's filename slug (duplicate detection). */
-export function bookSlug(name: string): string {
-  const base = name.split("/").pop() || name;
-  return base.replace(/\.epub$/i, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "book";
-}
 export function fmtWhen(ts?: number): string | null { return ts ? new Date(ts).toLocaleString() : null; }
 export function recMeta(rec?: ProgressRec | null): string {
   if (!rec) return "Not started";
