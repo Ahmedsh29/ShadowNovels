@@ -133,7 +133,7 @@ internal fun TextAdapter.bindText(binding: ViewBinding, obj: TextSpan, config: T
                 text = if (bookTitle != null) {
                     HighlightSync.styledText(
                         context,
-                        ShadowSync.bookId(bookTitle),
+                        ShadowSync.cachedSyncIdForTitle(bookTitle) ?: ShadowSync.bookId(bookTitle),
                         obj.index,
                         runCatching { viewModel.book.getChapterHref(obj.index) }.getOrNull(),
                         baseText

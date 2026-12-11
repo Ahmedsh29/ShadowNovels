@@ -114,8 +114,35 @@ object HighlightSync {
 
     fun allForBook(context: Context, bookId: String): List<HighlightRec> =
         loadLocal(context).values
-            .filter { it.bookId == bookId && !it.deleted && it.text.isNotBlank() }
+            // Transitional (spec #33): slug-keyed lookups from binding code
+            // still find hash-keyed records via the record's own title slug.
+            .filter {
+                (it.bookId == bookId || ShadowSync.bookId(it.name) == bookId) &&
+                    !it.deleted && it.text.isNotBlank()
+            }
             .sortedBy { it.createdAt }
+
+    /** Rewrite record bookIds through a legacy-slug -> hash-id alias map. */
+    fun rekey(recs: Map<String, HighlightRec>, aliases: Map<String, String>): Map<String, HighlightRec> {
+        var changed = false
+        val out = LinkedHashMap<String, HighlightRec>()
+        for ((id, rec) in recs) {
+            val canon = aliases[rec.bookId]
+            if (canon != null && canon != rec.bookId) {
+                changed = true
+                out[id] = rec.copy(bookId = canon)
+            } else {
+                out[id] = rec
+            }
+        }
+        return if (changed) out else recs
+    }
+
+    fun rekey(context: Context, aliases: Map<String, String>) {
+        val current = loadLocal(context)
+        val next = rekey(current, aliases)
+        if (next !== current) persist(context, next)
+    }
 
     fun recsForChapter(
         context: Context,
@@ -283,6 +310,10 @@ object HighlightSync {
         val base = ShadowSync.pcUrl(context)
         if (!ShadowSync.isEnabled(context) || base.isBlank()) return@withContext false
         runCatching {
+            val novels = runCatching {
+                com.lagradost.quicknovel.db.AppDatabase.getDatabase(context).novelDao().getAll()
+            }.getOrDefault(emptyList())
+            ShadowSync.ensureHashMigration(context, novels)
             val remote = fetchRemote(base)
             val merged = merge(loadLocal(context), remote)
             val changed = merged.values.filter { remote[it.id]?.updatedAt != it.updatedAt }

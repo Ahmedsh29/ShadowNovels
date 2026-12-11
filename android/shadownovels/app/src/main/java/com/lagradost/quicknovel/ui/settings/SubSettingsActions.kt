@@ -187,8 +187,9 @@ internal fun SubSettingsFragment.triggerPreferenceClick(key: String) {
                 var failed = 0
                 var skipped = 0
                 for (n in novels) {
+                    val syncId = com.lagradost.quicknovel.shadowsync.ShadowSync.syncIdForNovel(ctx, n)
                     val id = com.lagradost.quicknovel.shadowsync.ShadowSync.bookId(n.name)
-                    if (existing.contains(id)) { skipped++; continue }
+                    if (existing.contains(id) || existing.contains(syncId)) { skipped++; continue }
                     val path = n.filePath ?: continue
                     val file = java.io.File(path)
                     val epub = when {
