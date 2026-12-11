@@ -244,6 +244,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         readingSessionStartTime = android.os.SystemClock.elapsedRealtime()
         pullShadowProgressOnce()
         applyShadowTargetHrefOnce()
+        applyShadowTargetIndexOnce()
         ensureShadowBookUploaded()
         shadowPushJob?.cancel()
         shadowPushJob = lifecycleScope.launch {

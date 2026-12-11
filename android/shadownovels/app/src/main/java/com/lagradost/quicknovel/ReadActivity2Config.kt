@@ -370,6 +370,34 @@ internal fun ReadActivity2.applyShadowTargetHrefOnce() {
     }
 }
 
+/** One-shot seek to a chapter index passed via intent (Continue widget "Next chapter"). */
+internal fun ReadActivity2.applyShadowTargetIndexOnce() {
+    if (!intent.hasExtra("shadow_target_index")) return
+    val index = intent.getIntExtra("shadow_target_index", -1)
+    intent.removeExtra("shadow_target_index")
+    if (index < 0) return
+    shadowPositionPending = true
+    binding.readNormalLayout.alpha = 0f
+    lifecycleScope.launch {
+        try {
+            var waitedMs = 0L
+            while (!viewModel.isBookInitialized && waitedMs < 15_000L) {
+                kotlinx.coroutines.delay(200)
+                waitedMs += 200
+            }
+            val size = runCatching { viewModel.book.size() }.getOrNull() ?: return@launch
+            if (size <= 0) return@launch
+            viewModel.seekToChapter(index.coerceIn(0, size - 1))
+            kotlinx.coroutines.delay(800)
+        } finally {
+            shadowPositionPending = false
+            binding.readNormalLayout.alpha = 1f
+            binding.readOpeningOverlay.isVisible = false
+            stopOpeningPulse()
+        }
+    }
+}
+
 internal fun ReadActivity2.showLibraryChapterSearch() {
     val ctx = this
     val sheet = LibraryChapterSearchSheet()
