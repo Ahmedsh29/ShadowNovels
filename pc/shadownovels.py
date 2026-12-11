@@ -174,19 +174,28 @@ def _canonical(bid: str) -> str:
 def _register_catalog_aliases(entries: list[tuple[str, str, str]]) -> None:
     """entries: (filename slug, title slug or '', hash id) per catalog file.
 
-    A slug mapping to more than one hash id is ambiguous (legacy records
-    collided) and is dropped rather than misrouted.
+    Filename slugs claim first: a title slug shared by several files (e.g.
+    every volume of a series titled alike) must not veto the one file whose
+    filename actually produced the legacy slug. Title slugs then fill only
+    unclaimed slugs. A slug mapping to more than one hash id within its own
+    pass is ambiguous (legacy records collided) and is dropped rather than
+    misrouted.
     """
-    by_slug: dict[str, set[str]] = {}
-    for file_slug, title_slug, bid in entries:
-        by_slug.setdefault(file_slug, set()).add(bid)
-        if title_slug:
-            by_slug.setdefault(title_slug, set()).add(bid)
-    for slug, bids in by_slug.items():
-        if len(bids) == 1:
-            _aliases[slug] = next(iter(bids))
-        else:
-            _aliases.pop(slug, None)
+    def _pass(pairs: list[tuple[str, str]], claim_unclaimed_only: bool) -> None:
+        by_slug: dict[str, set[str]] = {}
+        for slug, bid in pairs:
+            if slug:
+                by_slug.setdefault(slug, set()).add(bid)
+        for slug, bids in by_slug.items():
+            if claim_unclaimed_only and slug in _aliases:
+                continue
+            if len(bids) == 1:
+                _aliases[slug] = next(iter(bids))
+            elif not claim_unclaimed_only:
+                _aliases.pop(slug, None)
+
+    _pass([(fs, bid) for fs, _ts, bid in entries], claim_unclaimed_only=False)
+    _pass([(ts, bid) for _fs, ts, bid in entries], claim_unclaimed_only=True)
 
 
 

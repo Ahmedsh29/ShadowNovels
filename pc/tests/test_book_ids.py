@@ -16,7 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from shadownovels import _book_hash_id, _book_slug, _hash_cache_clear
+from shadownovels import _book_hash_id, _book_slug, _hash_cache_clear, _register_catalog_aliases
+import shadownovels
 from syncstore import (
     canonical_id, load_aliases, rekey_bookmarks, rekey_highlights,
     rekey_progress, resolve_book_id, save_aliases,
@@ -73,6 +74,41 @@ def _progress_rec(**kw):
     rec = {"id": "x", "name": "X"}
     rec.update(kw)
     return rec
+
+
+class AliasPrecedenceTest(unittest.TestCase):
+    def setUp(self):
+        shadownovels._aliases.clear()
+
+    def tearDown(self):
+        shadownovels._aliases.clear()
+
+    def test_filename_slug_beats_shared_title_slug(self):
+        # Omnibus file named "Shadow Slave.epub" (title "Shadow Slave") plus
+        # two volumes whose metadata title is also "Shadow Slave": the
+        # legacy slug shadow-slave belongs to the filename match.
+        entries = [
+            ("shadow-slave", "shadow-slave", "b_omnibus0000001"),
+            ("shadow-slave-02", "shadow-slave", "b_volume00000002"),
+            ("shadow-slave-03", "shadow-slave", "b_volume00000003"),
+        ]
+        _register_catalog_aliases(entries)
+        self.assertEqual(shadownovels._aliases["shadow-slave"], "b_omnibus0000001")
+        self.assertEqual(shadownovels._aliases["shadow-slave-02"], "b_volume00000002")
+
+    def test_unclaimed_title_slug_still_aliases(self):
+        entries = [(BEMS_FILE_SLUG, BEMS_TITLE_SLUG, "b_bems0000000001")]
+        _register_catalog_aliases(entries)
+        self.assertEqual(shadownovels._aliases[BEMS_FILE_SLUG], "b_bems0000000001")
+        self.assertEqual(shadownovels._aliases[BEMS_TITLE_SLUG], "b_bems0000000001")
+
+    def test_ambiguous_filename_slug_dropped(self):
+        entries = [
+            ("same-name", "", "b_first000000001"),
+            ("same-name", "", "b_second00000002"),
+        ]
+        _register_catalog_aliases(entries)
+        self.assertNotIn("same-name", shadownovels._aliases)
 
 
 class MigrationTest(unittest.TestCase):
