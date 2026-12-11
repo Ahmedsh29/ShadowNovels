@@ -30,18 +30,20 @@ it, on either device, with no account and no service in between.
 ## Positioning
 
 The library folder on your own machine is the source of truth. Books arrive
-only by importing local files; sync is a flat progress file exchanged directly
+by importing local files, by share-sheet import, or by downloading from the
+PC companion; sync is a flat progress file exchanged directly
 between the user's phone and PC (last-write-wins by timestamp), with no cloud
 database, account system, remote catalog, or telemetry. A neighboring product
 could copy the reader, but not this mechanism without becoming a service.
 
 ## Operating Context
 
-- Android: sideloaded debug APK, offline; library is the home surface; import
-  from device storage is the only way books arrive.
+- Android: sideloaded per-ABI split release APKs (plus a universal APK),
+  offline; library is the home surface; books arrive by importing from
+  device storage, by share-sheet import, or by downloading from the PC.
 - PC: browser UI served by `pc/shadownovels.py` from the library folder
   (default `~/Books/Novels`), reachable on LAN/Tailscale; phone pairs by QR
-  code or pasted URL.
+  code (URL + pairing token) or by entering the URL and token separately.
 - Long compilations (3,500+ chapters in one file) are the norm, so scanning
   and jumping inside a book are core reading work, not edge cases.
 
@@ -54,8 +56,10 @@ could copy the reader, but not this mechanism without becoming a service.
   UI is a Vite + React + TypeScript + Tailwind app in `pc/web/` whose build
   output the server serves. Live updates via SSE (`/api/events`) with polling
   fallback; atomic progress writes.
-- Sync contract: per-book progress record keyed by normalized filename stem
-  (Book ID), last-write-wins by `updatedAt` (`sync/PROGRESS_FORMAT.md`).
+- Sync contract: per-book progress record keyed by content-hash Book ID
+  (`b_` + first 16 hex of SHA-256; legacy filename slugs resolve through
+  the PC's alias map), last-write-wins by `updatedAt`
+  (`sync/PROGRESS_FORMAT.md`).
 - No cloud, no accounts, no ads, no telemetry, no online sources.
 - Undecided (inferred from absence, not confirmed): no published release
   cadence or store presence; the Android app is sideload-only today.
