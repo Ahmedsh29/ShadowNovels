@@ -193,6 +193,70 @@ internal fun DownloadViewModel.resortAllData(): Job = viewModelScope.launch(Disp
     _pages.postValue(list)
 }
 
+/**
+ * Smart shelves (spec #56 / backlog #22): extra pages after the category
+ * pages — Longest, Most highlighted, Recently finished — built from the
+ * downloaded-cards facts. Pages appear only when non-empty. Finished =
+ * download progress complete or marked Completed; highlight counts match
+ * records by canonical hash id or book name.
+ */
+internal suspend fun DownloadViewModel.buildSmartPages(
+    cards: List<DownloadFragment.DownloadDataLoaded>,
+): List<Page> = withContext(Dispatchers.IO) {
+    val ctx = context ?: return@withContext emptyList()
+    val hlRecs = com.lagradost.quicknovel.shadowsync.HighlightSync
+        .loadLocal(ctx).values.filter { !it.deleted }
+    val facts = cards.map { card ->
+        val novel = dao.getById(card.id)
+        val hashId = novel?.let { com.lagradost.quicknovel.shadowsync.ShadowSync.localHashId(ctx, it) }
+        val highlights = hlRecs.count { it.bookId == hashId || it.name == card.name }
+        val chapters = maxOf(card.downloadedTotal.toInt(), card.readCount)
+        val finished = (card.downloadedTotal > 0 && card.downloadedCount >= card.downloadedTotal) ||
+            novel?.bookmarkType == ReadType.COMPLETED.prefValue
+        SmartBookFacts(
+            id = card.id,
+            name = card.name,
+            chapters = chapters,
+            highlights = highlights,
+            finished = finished,
+            lastAccess = getKey<Long>(DOWNLOAD_EPUB_LAST_ACCESS, card.id.toString(), 0) ?: 0L,
+        )
+    }
+    val byId = cards.associateBy { it.id }
+    val factsById = facts.associateBy { it.id }
+    fun page(title: String, ids: List<Int>): Page? {
+        if (ids.isEmpty()) return null
+        val items = ids.mapNotNull { id ->
+            val c = byId[id] ?: return@mapNotNull null
+            ResultCached(
+                source = c.source,
+                name = c.name,
+                apiName = c.apiName,
+                id = c.id,
+                author = c.author,
+                poster = c.posterUrl,
+                tags = c.tags,
+                rating = c.rating,
+                totalChapters = factsById[id]?.chapters ?: 0,
+                cachedTime = c.lastDownloaded ?: 0,
+                synopsis = c.synopsis,
+            )
+        }
+        if (items.isEmpty()) return null
+        return Page(
+            title = title,
+            unsortedItems = ArrayList(items),
+            items = items,
+            hash = title.hashCode() * 31 + items.hashCode(),
+        )
+    }
+    listOfNotNull(
+        page("Longest", longestBooks(facts)),
+        page("Most highlighted", mostHighlighted(facts)),
+        page("Recently finished", recentlyFinished(facts)),
+    )
+}
+
 // QN-Enhanced: Background data loading from Room SSOT with native SQLite sorting/filtering
 
 internal fun DownloadViewModel.loadAllData(refreshAll: Boolean) = viewModelScope.launch(Dispatchers.Default) {
@@ -266,6 +330,11 @@ internal fun DownloadViewModel.loadAllData(refreshAll: Boolean) = viewModelScope
             )
         )
     }
+
+    // Smart shelves appended after categories (indices of existing tabs stable).
+    val downloaded = pages.firstOrNull()?.unsortedItems?.filterIsInstance<DownloadFragment.DownloadDataLoaded>()
+        ?: emptyList()
+    pages.addAll(buildSmartPages(downloaded))
     _pages.postValue(pages)
 }
 
