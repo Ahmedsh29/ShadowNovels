@@ -1,0 +1,172 @@
+"""HTTP-level PC API tests (spec #44 / backlog #6).
+
+Runs the real Handler against a temp library on an ephemeral loopback port
+(loopback is token-trusted, matching operator use): upload + dedupe,
+progress restore (payload + by backup), delete cascade, fonts, hidden-dir
+listing, and the history endpoints. Live-server verification of the auth
+matrix itself lives in test_pairing_token.py (helpers) + PR evidence.
+"""
+
+import http.client
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import shadownovels
+from shadownovels import Handler, list_books
+from syncstore import load_bookmarks, load_history, load_progress
+
+
+class HttpApiTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.lib = Path(tempfile.mkdtemp())
+        (cls.lib / "Book A.epub").write_bytes(b"epub-bytes-a")
+        (cls.lib / "Book B.epub").write_bytes(b"epub-bytes-b")
+        Handler.library = cls.lib
+        Handler.token = "test-token"
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def req(self, method, path, body=None, raw=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        headers = {"Content-Type": "application/json"} if body is not None else {}
+        payload = json.dumps(body) if body is not None else raw
+        conn.request(method, path, body=payload, headers=headers)
+        resp = conn.getresponse()
+        data = resp.read()
+        conn.close()
+        try:
+            parsed = json.loads(data) if data else {}
+        except Exception:
+            parsed = {}
+        return resp.status, parsed
+
+    def upload(self, name, data):
+        return self.req("POST", f"/api/upload?name={name}", raw=data)
+
+    # --- upload ---
+
+    def test_upload_then_list(self):
+        status, body = self.upload("Book%20D.epub", b"epub-bytes-d")
+        self.assertEqual(status, 200)
+        self.assertTrue((self.lib / "Book D.epub").exists())
+        names = [b["name"] for b in list_books(self.lib)]
+        self.assertIn("Book D.epub", names)
+
+    def test_upload_duplicate_content_is_deduped(self):
+        status, body = self.upload("Different%20Name.epub", b"epub-bytes-a")
+        self.assertEqual(status, 200)
+        self.assertTrue(body.get("duplicate"))
+        self.assertFalse((self.lib / "Different Name.epub").exists())
+
+    def test_upload_rejects_non_epub_and_empty(self):
+        status, _ = self.upload("notes.txt", b"text")
+        self.assertEqual(status, 400)
+        status, _ = self.upload("Empty.epub", b"")
+        self.assertEqual(status, 400)
+
+    # --- progress restore ---
+
+    def test_restore_payload_replaces_and_records_displaced(self):
+        self.upload("Book%20B.epub", b"epub-bytes-b")
+        bid = [b["id"] for b in list_books(self.lib) if b["name"] == "Book B.epub"][0]
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book B", "percent": 0.5, "chapterIndex": 5, "device": "phone", "updatedAt": 1000}})
+        status, _ = self.req("POST", "/api/progress/restore", {"books": {bid: {"id": bid, "name": "Book B", "percent": 0.1, "chapterIndex": 1}}})
+        self.assertEqual(status, 200)
+        prog = load_progress(self.lib)
+        self.assertEqual(prog["books"][bid]["percent"], 0.1)
+        hist = load_history(self.lib, bid)
+        self.assertTrue(any(e["record"].get("percent") == 0.5 for e in hist))
+
+    def test_restore_by_backup_name(self):
+        bid = [b["id"] for b in list_books(self.lib) if b["name"] == "Book B.epub"][0]
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book B", "percent": 0.9, "chapterIndex": 9, "device": "phone", "updatedAt": 2000}})
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book B", "percent": 0.95, "chapterIndex": 10, "device": "phone", "updatedAt": 3000}})
+        status, body = self.req("GET", "/api/progress/backups")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["backups"])
+        # Newest snapshot = store state before the 0.95 push (percent 0.9).
+        newest = body["backups"][0]["name"]
+        status, _ = self.req("POST", "/api/progress/restore", {"backup": newest})
+        self.assertEqual(status, 200)
+        # Republishing stamps device=pc with a fresh timestamp.
+        rec = load_progress(self.lib)["books"][bid]
+        self.assertEqual(rec["percent"], 0.9)
+        self.assertEqual(rec["device"], "pc")
+        self.assertGreater(rec["updatedAt"], 3000)
+
+    def test_restore_unknown_backup_404(self):
+        status, _ = self.req("POST", "/api/progress/restore", {"backup": "progress-19990101-000000-000.json"})
+        self.assertEqual(status, 404)
+
+    # --- history endpoints ---
+
+    def test_history_endpoints_roundtrip(self):
+        bid = [b["id"] for b in list_books(self.lib) if b["name"] == "Book A.epub"][0]
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book A", "percent": 0.2, "chapterIndex": 2, "device": "phone", "updatedAt": 3000}})
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book A", "percent": 0.3, "chapterIndex": 3, "device": "pc", "updatedAt": 4000}})
+        status, body = self.req("GET", f"/api/progress/history?book={bid}")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["entries"])
+        ts = body["entries"][0]["recordedAt"]
+        status, body = self.req("POST", "/api/progress/history/restore", {"book": bid, "recordedAt": ts})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["books"][bid]["percent"], 0.2)
+        status, _ = self.req("POST", "/api/progress/history/restore", {"book": bid, "recordedAt": 999999})
+        self.assertEqual(status, 404)
+
+    # --- delete cascade ---
+
+    def test_delete_cascades_progress_and_bookmarks(self):
+        self.upload("Book%20C.epub", b"epub-bytes-c")
+        bid = [b["id"] for b in list_books(self.lib) if b["name"] == "Book C.epub"][0]
+        self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book C", "percent": 0.4, "device": "phone", "updatedAt": 5000}})
+        self.req("POST", "/api/bookmarks", {"bookmarks": [{"id": bid, "name": "Book C", "bookmarkType": 1, "updatedAt": 5000, "device": "phone"}]})
+        self.assertIn(bid, load_progress(self.lib)["books"])
+        self.assertIn(bid, load_bookmarks(self.lib)["books"])
+        status, body = self.req("DELETE", "/api/book?name=Book%20C.epub")
+        self.assertEqual(status, 200)
+        self.assertFalse((self.lib / "Book C.epub").exists())
+        self.assertNotIn(bid, load_progress(self.lib)["books"])
+        self.assertNotIn(bid, load_bookmarks(self.lib)["books"])
+
+    # --- fonts ---
+
+    def test_fonts_upload_and_list(self):
+        status, _ = self.req("POST", "/api/fonts?name=TestFont.ttf", raw=b"font-bytes")
+        self.assertEqual(status, 200)
+        status, body = self.req("GET", "/api/fonts")
+        self.assertEqual(status, 200)
+        self.assertIn("TestFont.ttf", body["fonts"])
+        status, _ = self.req("POST", "/api/fonts?name=evil.exe", raw=b"x")
+        self.assertEqual(status, 400)
+        status, _ = self.req("POST", "/api/fonts?name=../escape.ttf", raw=b"x")
+        self.assertEqual(status, 400)
+
+    # --- listing filters ---
+
+    def test_hidden_dir_and_volumes_not_listed(self):
+        hidden = self.lib / ".hidden"
+        hidden.mkdir(exist_ok=True)
+        (hidden / "Secret.epub").write_bytes(b"secret")
+        names = [b["name"] for b in list_books(self.lib)]
+        self.assertFalse(any("Secret" in n for n in names))
+
+
+if __name__ == "__main__":
+    unittest.main()
