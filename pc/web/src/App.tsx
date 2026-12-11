@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import ePub, { Book as EpubBook, Rendition } from "epubjs";
 import {
   ArrowsClockwiseIcon, BookOpenTextIcon, BooksIcon, CaretLeftIcon, CaretRightIcon, CornersInIcon, CornersOutIcon,
-  DotsThreeIcon, HighlighterIcon, KeyboardIcon, ListMagnifyingGlassIcon, MagnifyingGlassIcon, PaletteIcon, QrCodeIcon, SealCheckIcon, UploadSimpleIcon, XIcon,
+  DotsThreeIcon, HighlighterIcon, KeyboardIcon, ListMagnifyingGlassIcon, MagnifyingGlassIcon, PaletteIcon, PauseIcon, PlayIcon, QrCodeIcon, SealCheckIcon, UploadSimpleIcon, XIcon,
   IconContext,
 } from "@phosphor-icons/react";
 import { AppearanceDrawer, ContentsDrawer, FindDrawer, HelpDialog, HighlightsDrawer, LibrarySearchDrawer, PairingDrawer, type ContentsRow, type FindHit, type TocItem } from "./drawers";
 import { Sidebar } from "./sidebar";
 import {
   api, bookLabel, clamp, connectionLabel, defaultPrefs, fmtWhen, isEditableTarget, loadPrefs,
-  makeProgressRecord, pageToken, pctLabel, pctValue, pickBestUrl, recMeta, savePrefs, sortBooks, statusFromError, subscribeEvents,
+  makeProgressRecord, pageToken, pctLabel, pctValue, pickBestUrl, recMeta, savePrefs, sortBooks, splitSentences, statusFromError, subscribeEvents,
   type Book, type HighlightRec, type ProgressRec, type ReaderPrefs, type ShelfFilter, type SortMode,
   useAnimatedOpen,
 } from "./main";
@@ -149,6 +149,24 @@ export function App() {
   const restoredByHrefRef = useRef(false);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
+
+  // --- PC TTS (spec #51 / backlog #17) ---
+  const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
+  const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [, setTtsTick] = useState(0);
+  const ttsRef = useRef<{
+    active: boolean; advancing: boolean; token: number;
+    sentences: string[]; idx: number; section: any; hlCfi: string | null; href: string | null; emptyRetries: number;
+  }>({ active: false, advancing: false, token: 0, sentences: [], idx: 0, section: null, hlCfi: null, href: null, emptyRetries: 0 });
+
+  useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const load = () => setTtsVoices(synth.getVoices());
+    load();
+    synth.addEventListener?.("voiceschanged", load);
+    return () => synth.removeEventListener?.("voiceschanged", load);
+  }, []);
 
   const books = booksQ.data?.books || [];
   booksRef.current = books;
@@ -446,6 +464,241 @@ export function App() {
     else rendition.prev();
   }
 
+  function ttsClearHighlight() {
+    const t = ttsRef.current;
+    if (!t.hlCfi) return;
+    try {
+      const doc = (renditionRef.current as any)?.getContents?.()?.[0]?.document;
+      ttsUnwrap(doc);
+    } catch {}
+    t.hlCfi = null;
+  }
+
+  function stopTts() {
+    const t = ttsRef.current;
+    t.token++;
+    t.active = false;
+    t.advancing = false;
+    t.sentences = [];
+    t.idx = 0;
+    try { window.speechSynthesis?.cancel(); } catch {}
+    ttsClearHighlight();
+    setTtsState("off");
+  }
+
+  // Wrap the sentence's DOM range in <span class="tts-hl"> directly in the
+  // rendered contents (epubjs annotation attachment proved unreliable for
+  // spine-section CFIs here). Whitespace-normalized text walk locates the
+  // range across text nodes/inline tags.
+  function ttsDomRange(doc: Document, sentenceRaw: string): Range | null {
+    if (!doc?.body) return null;
+    const sentence = sentenceRaw.replace(/\s+/g, " ").trim().toLowerCase();
+    if (!sentence) return null;
+    const walker = doc.createTreeWalker(doc.body, 4 /* NodeFilter.SHOW_TEXT */);
+    let norm = "";
+    const indexMap: { node: Text; raw: number }[] = [];
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const data = (node as Text).data || "";
+      let prevSpace = false;
+      for (let i = 0; i < data.length; i++) {
+        const ch = data[i];
+        if (/\s/.test(ch)) {
+          if (!prevSpace && norm.length > 0) {
+            norm += " ";
+            indexMap.push({ node: node as Text, raw: i });
+          }
+          prevSpace = true;
+        } else {
+          norm += ch.toLowerCase();
+          indexMap.push({ node: node as Text, raw: i });
+          prevSpace = false;
+        }
+      }
+    }
+    let from = norm.indexOf(sentence);
+    let len = sentence.length;
+    if (from < 0) {
+      from = norm.indexOf(sentence.slice(0, 60));
+      len = Math.min(60, sentence.length);
+    }
+    if (from < 0 || from >= indexMap.length) return null;
+    const endIdx = Math.min(from + len - 1, indexMap.length - 1);
+    const range = doc.createRange();
+    range.setStart(indexMap[from].node, indexMap[from].raw);
+    range.setEnd(indexMap[endIdx].node, indexMap[endIdx].raw + 1);
+    return range;
+  }
+
+  function ttsUnwrap(container: Document | null | undefined) {
+    if (!container) return;
+    container.querySelectorAll("span.tts-hl").forEach((span) => {
+      const parent = span.parentNode;
+      if (!parent) return;
+      while (span.firstChild) parent.insertBefore(span.firstChild, span);
+      parent.removeChild(span);
+      parent.normalize();
+    });
+  }
+
+  function ttsHighlight(sentence: string) {
+    const t = ttsRef.current;
+    const rendition = renditionRef.current as any;
+    ttsClearHighlight();
+    const contents = rendition?.getContents?.()?.[0];
+    const doc = contents?.document as Document | undefined;
+    if (!doc) return;
+    try {
+      const range = ttsDomRange(doc, sentence);
+      if (!range) return;
+      const span = doc.createElement("span");
+      span.className = "tts-hl";
+      span.style.background = "rgba(245, 197, 24, 0.35)";
+      span.style.borderRadius = "3px";
+      // surroundContents throws on partial overlaps; fall back to per-node wrap.
+      try {
+        range.surroundContents(span);
+      } catch {
+        const nodes: Text[] = [];
+        let n: Node | null = range.startContainer;
+        while (n) {
+          if (n === range.endContainer) { nodes.push(n as Text); break; }
+          if (n.nodeType === 3) nodes.push(n as Text);
+          n = doc.createTreeWalker(range.commonAncestorContainer, 4).nextNode();
+          // linear scan fallback below handles collection
+          break;
+        }
+        void nodes;
+        const walker = doc.createTreeWalker(range.commonAncestorContainer, 4);
+        const all: Text[] = [];
+        let cur: Node | null;
+        while ((cur = walker.nextNode())) all.push(cur as Text);
+        const startNode = range.startContainer as Text;
+        const endNode = range.endContainer as Text;
+        let active = false;
+        for (const tn of all) {
+          if (tn === startNode) active = true;
+          if (!active) continue;
+          let from = tn === startNode ? range.startOffset : 0;
+          let to = tn === endNode ? range.endOffset : tn.data.length;
+          if (from >= to) { if (tn === endNode) break; continue; }
+          const after = tn.splitText(to);
+          tn.splitText(from);
+          const seg = tn.nextSibling;
+          if (seg && seg !== after) {
+            const s2 = doc.createElement("span");
+            s2.className = "tts-hl";
+            s2.style.background = "rgba(245, 197, 24, 0.35)";
+            s2.style.borderRadius = "3px";
+            seg.parentNode?.replaceChild(s2, seg);
+            s2.appendChild(seg);
+          }
+          if (tn === endNode) break;
+        }
+      }
+      t.hlCfi = "dom";
+    } catch {}
+  }
+
+  function ttsSpeakCurrent() {
+    const t = ttsRef.current;
+    const rendition = renditionRef.current as any;
+    if (!t.active || !rendition) return;
+    if (t.idx >= t.sentences.length) {
+      t.advancing = true;
+      rendition.next();
+      return;
+    }
+    const sentence = t.sentences[t.idx];
+    ttsHighlight(sentence);
+    const u = new SpeechSynthesisUtterance(sentence);
+    u.rate = prefsRef.current.ttsRate || 1;
+    const voice = ttsVoices.find((v) => v.voiceURI === prefsRef.current.ttsVoice);
+    if (voice) u.voice = voice;
+    const token = t.token;
+    const advance = () => {
+      if (ttsRef.current.token !== token) return;
+      ttsRef.current.idx++;
+      setTtsTick((x) => x + 1);
+      ttsSpeakCurrent();
+    };
+    u.onend = advance;
+    u.onerror = (e) => {
+      if (e.error === "canceled" || e.error === "interrupted") return;
+      advance();
+    };
+    try { window.speechSynthesis.speak(u); } catch { advance(); }
+  }
+
+  async function ttsStartChapter(fromNext: boolean) {
+    const t = ttsRef.current;
+    const rendition = renditionRef.current as any;
+    const book = bookRef.current as any;
+    if (!t.active || !rendition || !book?.spine) return;
+    const loc = rendition.currentLocation?.();
+    const href = loc?.start?.href;
+    if (!href) return;
+    const resolved = resolveSpineHref(book, href) || href;
+    const section = book.spine.get(resolved) || book.spine.get(href);
+    if (!section?.document) {
+      window.setTimeout(() => { if (ttsRef.current.active) void ttsStartChapter(fromNext); }, 350);
+      return;
+    }
+    const text = (section.document.body?.textContent || "").replace(/\s+/g, " ").trim();
+    t.section = section;
+    t.href = href;
+    t.sentences = splitSentences(text);
+    if (t.sentences.length === 0) {
+      // Section parsed but not rendered yet (or an image-only chapter):
+      // retry a bounded number of times instead of advancing blindly.
+      t.emptyRetries = (t.emptyRetries || 0) + 1;
+      if (t.emptyRetries > 12) {
+        t.emptyRetries = 0;
+        stopTts();
+        setStatus("Read-aloud: no text found in this chapter yet");
+        return;
+      }
+      window.setTimeout(() => { if (ttsRef.current.active) void ttsStartChapter(fromNext); }, 400);
+      return;
+    }
+    t.emptyRetries = 0;
+    if (fromNext) {
+      t.idx = 0;
+    } else {
+      // Approximate the start offset from the displayed page fraction within
+      // the chapter (epubjs gives no char offset for the visible location).
+      const disp = loc?.start?.displayed;
+      const frac = disp?.page && disp?.total ? disp.page / disp.total : 0;
+      t.idx = Math.min(
+        Math.max(0, Math.floor(frac * t.sentences.length)),
+        Math.max(0, t.sentences.length - 1)
+      );
+    }
+    setTtsTick((x) => x + 1);
+    ttsSpeakCurrent();
+  }
+
+  function toggleListen() {
+    if (ttsState === "playing") {
+      try { window.speechSynthesis.pause(); } catch {}
+      setTtsState("paused");
+      return;
+    }
+    if (ttsState === "paused") {
+      try { window.speechSynthesis.resume(); } catch {}
+      setTtsState("playing");
+      return;
+    }
+    if (!current || !renditionRef.current) return;
+    const t = ttsRef.current;
+    t.token++;
+    t.active = true;
+    t.advancing = false;
+    t.idx = 0;
+    setTtsState("playing");
+    void ttsStartChapter(false);
+  }
+
   function closeDrawers(refocus = true) {
     setTocOpen(false); setAppearanceOpen(false); setPairingOpen(false); setLibrarySearchOpen(false);
     setPrefs((prev) => (prev.pinnedDrawer === "none" ? prev : { ...prev, pinnedDrawer: "none" as const }));
@@ -519,6 +772,16 @@ export function App() {
     const seqAtAttach = openSeqRef.current;
     rendition.on("relocated", (loc: Loc) => {
       if (seqAtAttach !== openSeqRef.current) return;
+      // TTS (spec #51): auto-advance continues into the next chapter; any
+      // other chapter change (manual nav) stops speech. Page turns within
+      // the chapter keep speaking.
+      const tts = ttsRef.current;
+      if (tts.active) {
+        const fromNext = tts.advancing;
+        tts.advancing = false;
+        if (fromNext) void ttsStartChapter(true);
+        else if (loc?.start?.href && tts.href && loc.start.href !== tts.href) stopTts();
+      }
       const cur = currentRef.current;
       if (!cur) return;
       const b = bookRef.current as any;
@@ -800,6 +1063,7 @@ export function App() {
   }
 
   async function openBook(next: Book, href?: string) {
+    stopTts();
     const seq = ++openSeqRef.current;
     const same = current?.id === next.id;
     targetHrefRef.current = href || null;
@@ -1027,6 +1291,7 @@ export function App() {
               <div className="min-w-0 truncate font-serif text-lg font-semibold">{current ? bookLabel(current.name) : "No book open"}</div>
             </div>
             <div className="flex items-center gap-2">
+              <button disabled={!current || loadingBook || !("speechSynthesis" in window)} aria-pressed={ttsState !== "off"} aria-label={ttsState === "playing" ? "Pause read-aloud" : ttsState === "paused" ? "Resume read-aloud" : "Listen to this chapter"} title="Read aloud" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95 disabled:opacity-40" onClick={toggleListen}>{ttsState === "playing" ? <PauseIcon size={15} /> : <PlayIcon size={15} />}{ttsState === "playing" ? "Pause" : ttsState === "paused" ? "Resume" : "Listen"}</button>
               <button aria-expanded={tocOpen} aria-controls="contents-drawer" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={(e) => { lastToggleRef.current = e.currentTarget; toggleDrawer("toc"); }}><BookOpenTextIcon size={15} />Contents</button>
               <div className="relative">
                 <button aria-expanded={moreOpen} aria-haspopup="menu" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => setMoreOpen((v) => !v)}><DotsThreeIcon size={16} weight="bold" />More</button>
@@ -1058,6 +1323,29 @@ export function App() {
               <div className="h-[3px] overflow-hidden rounded bg-track-deep"><div className="h-full bg-gradient-to-r from-accent-deep to-accent" style={{ width: `${pct}%` }} /></div>
             </div>
           </div>
+
+          {ttsState !== "off" && (
+            <div className={`flex flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-2 transition-opacity duration-300 ${chromeCls}`}>
+              <span className="font-mono text-label uppercase tracking-caption text-muted">
+                Listening · sentence {Math.min(ttsRef.current.idx + 1, Math.max(1, ttsRef.current.sentences.length))}/{Math.max(1, ttsRef.current.sentences.length)}
+              </span>
+              <button className="rounded-full border border-line px-3 py-1 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={toggleListen}>{ttsState === "playing" ? "Pause" : "Resume"}</button>
+              <button className="rounded-full border border-line px-3 py-1 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={stopTts}>Stop</button>
+              <label className="flex items-center gap-1.5 font-mono text-label uppercase tracking-caption text-muted">
+                Rate
+                <select aria-label="Speech rate" className="rounded-full border border-line bg-well px-2 py-1 font-serif text-sm text-ink" value={prefs.ttsRate} onChange={(e) => setPrefs((prev) => ({ ...prev, ttsRate: Number(e.target.value) }))}>
+                  {[0.8, 1, 1.25, 1.5].map((r) => <option key={r} value={r}>{r}×</option>)}
+                </select>
+              </label>
+              <label className="flex min-w-0 items-center gap-1.5 font-mono text-label uppercase tracking-caption text-muted">
+                Voice
+                <select aria-label="Speech voice" className="max-w-56 truncate rounded-full border border-line bg-well px-2 py-1 font-serif text-sm text-ink" value={prefs.ttsVoice} onChange={(e) => setPrefs((prev) => ({ ...prev, ttsVoice: e.target.value }))}>
+                  <option value="">System default</option>
+                  {ttsVoices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
+                </select>
+              </label>
+            </div>
+          )}
 
           <div className="relative flex min-h-0 flex-1">
             <section className="relative min-h-[60vh] flex-1 bg-canvas">

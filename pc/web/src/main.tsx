@@ -174,6 +174,15 @@ export type WrappedStats = {
   largestSizeMb: number;
 };
 
+/** Conservative sentence splitter for TTS (spec #51). Abbreviations may
+ * split early; acceptable for read-aloud cadence. */
+export function splitSentences(text: string): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const parts = clean.match(/[^.!?…]+[.!?…]+["”'’)\]]*\s*|[^.!?…]+$/g) || [clean];
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
 export function highlightChapterLabel(rec: HighlightRec): string {
   if (rec.chapterIndex != null) return `Ch. ${rec.chapterIndex + 1}`;
   if (rec.chapterHref) {
@@ -285,11 +294,13 @@ export type ReaderPrefs = {
   theme: "paper" | "sepia" | "dark"; fontSize: number; lineHeight: number; width: number;
   sidebarMode: SidebarMode; sidebarWidth: number; pinnedDrawer: PinnedDrawer; autoHideChrome: boolean;
   spread: boolean; fontFamily: string; shelfView: "list" | "gallery";
+  ttsRate: number; ttsVoice: string;
 };
 export const defaultPrefs: ReaderPrefs = {
   theme: "paper", fontSize: 19, lineHeight: 1.75, width: 860,
   sidebarMode: "open", sidebarWidth: SIDEBAR_WIDTH_DEFAULT, pinnedDrawer: "none", autoHideChrome: true,
   spread: false, fontFamily: "serif", shelfView: "list",
+  ttsRate: 1, ttsVoice: "",
 };
 export const PREFS_KEY = "shadownovels.reader.prefs";
 export function loadPrefs(): ReaderPrefs {
