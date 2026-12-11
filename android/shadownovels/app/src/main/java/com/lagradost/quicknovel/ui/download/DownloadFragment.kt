@@ -128,7 +128,7 @@ class DownloadFragment : Fragment() {
                             viewModel.readEpub(card)
                         },
                         onBookLongClick = { card ->
-                            viewModel.showMetadata(card)
+                            viewModel.showBookOptions(card)
                         },
                         onBookLongClickLoaded = { card ->
                             viewModel.showBookOptions(card)

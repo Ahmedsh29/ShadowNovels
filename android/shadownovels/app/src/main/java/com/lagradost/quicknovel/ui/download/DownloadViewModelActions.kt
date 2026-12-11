@@ -85,18 +85,76 @@ internal fun DownloadViewModel.showMetadata(card: DownloadFragment.DownloadDataL
 
 internal fun DownloadViewModel.showBookOptions(card: DownloadFragment.DownloadDataLoaded) {
     val act = activity ?: return
-    val options = arrayOf("Edit name", "Change cover", "Details", "Delete")
+    val options = arrayOf("Edit name", "Change cover", "Move to category", "Details", "Delete")
     com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
         .setTitle(card.name)
         .setItems(options) { _, which ->
             when (which) {
                 0 -> renameBookAlert(card)
                 1 -> MainActivity.pickCoverFor(card)
-                2 -> showMetadata(card)
-                3 -> deleteAlert(card)
+                2 -> showCategoryPicker(card.id)
+                3 -> showMetadata(card)
+                4 -> deleteAlert(card)
             }
         }
         .show()
+}
+
+internal fun DownloadViewModel.showBookOptions(card: ResultCached) {
+    val act = activity ?: return
+    val options = arrayOf("Move to category", "Details", "Remove from category")
+    com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
+        .setTitle(card.name)
+        .setItems(options) { _, which ->
+            when (which) {
+                0 -> showCategoryPicker(card.id)
+                1 -> showMetadata(card)
+                2 -> delete(card)
+            }
+        }
+        .show()
+}
+
+/**
+ * Category picker for shelf labels (Reading / On-Hold / …): assigns the
+ * book's bookmarkType directly from the shelf, mirroring the detail-page
+ * dropdown prefs writes. "None" clears the category.
+ */
+internal fun DownloadViewModel.showCategoryPicker(cardId: Int) {
+    val act = activity ?: return
+    ioSafe {
+        val currentType = dao.getById(cardId)?.bookmarkType
+        withContext(kotlinx.coroutines.Dispatchers.Main) {
+            val cats = readList
+            val labels = cats.map { it.name } + "None"
+            val checkedIdx = cats.indexOfFirst { it.id == currentType }
+            val checked = if (checkedIdx >= 0) checkedIdx else labels.lastIndex
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(act)
+                .setTitle("Move to category")
+                .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                    val newType = if (which == labels.lastIndex) null else cats[which].id
+                    val newLabel = labels[which]
+                    ioSafe {
+                        dao.updateBookmarkType(cardId, newType)
+                        if (newType == null) {
+                            removeKey(RESULT_BOOKMARK_STATE, cardId.toString())
+                            removeKey(RESULT_BOOKMARK, cardId.toString())
+                        } else {
+                            setKey(RESULT_BOOKMARK_STATE, cardId.toString(), newType)
+                        }
+                        loadAllData(false)
+                    }
+                    android.widget.Toast.makeText(
+                        act,
+                        if (newType == null) "Removed from category" else "Moved to $newLabel",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    dialog.dismiss()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+    }
 }
 
 
