@@ -217,12 +217,16 @@ internal fun MainActivity.handleIntent(intent: Intent?) {
     val data: String? = intent.data?.toString()
     if (data != null && data.startsWith("shadownovels://connect")) {
         val pcUrl = intent.data?.getQueryParameter("url")?.trim()?.trimEnd('/').orEmpty()
+        val pcToken = intent.data?.getQueryParameter("token")?.trim().orEmpty()
         if (pcUrl.isNotBlank()) {
             val prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(this)
-            prefs.edit()
+            val edit = prefs.edit()
                 .putString(com.lagradost.quicknovel.shadowsync.ShadowSync.PREF_PC_URL, pcUrl)
                 .putBoolean(com.lagradost.quicknovel.shadowsync.ShadowSync.PREF_ENABLED, true)
-                .apply()
+            if (pcToken.isNotBlank()) {
+                edit.putString(com.lagradost.quicknovel.shadowsync.ShadowSync.PREF_PC_TOKEN, pcToken)
+            }
+            edit.apply()
             showToast("PC sync URL saved. Testing connection…")
             ioSafe {
                 val result = com.lagradost.quicknovel.shadowsync.ShadowSync.testConnection(this@handleIntent)

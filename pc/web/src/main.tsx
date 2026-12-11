@@ -23,7 +23,20 @@ export type ProgressRec = {
 export type ProgressPayload = { version: number; books: Record<string, ProgressRec> };
 export type ProgressBackupEntry = { name: string; savedAt: number; bookCount: number };
 export type BooksResponse = { books: Book[]; progress: ProgressPayload };
-export type InfoResponse = { name: string; version: string; port: number; urls: string[] };
+export type InfoResponse = { name: string; version: string; port: number; urls: string[]; token?: string };
+
+/** Pairing token injected into the page by the server for loopback sessions (spec #39). */
+export function pageToken(): string | null {
+  const t = (window as unknown as { __SN_TOKEN__?: string }).__SN_TOKEN__;
+  return t && t.length ? t : null;
+}
+
+function fetchAuth(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const headers: Record<string, string> = { ...((init?.headers as Record<string, string> | undefined) || {}) };
+  const t = pageToken();
+  if (t) headers.Authorization = `Bearer ${t}`;
+  return window.fetch(input, { ...init, headers });
+}
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -35,62 +48,62 @@ async function asJson<T>(r: Response): Promise<T> {
 }
 
 export const api = {
-  books: () => fetch("/api/books").then((r) => asJson<BooksResponse>(r)),
-  progress: () => fetch("/api/progress").then((r) => asJson<ProgressPayload>(r)),
-  info: () => fetch("/api/info").then((r) => asJson<InfoResponse>(r)),
-  bookmarks: () => fetch("/api/bookmarks").then((r) => asJson<BookmarksPayload>(r)),
+  books: () => fetchAuth("/api/books").then((r) => asJson<BooksResponse>(r)),
+  progress: () => fetchAuth("/api/progress").then((r) => asJson<ProgressPayload>(r)),
+  info: () => fetchAuth("/api/info").then((r) => asJson<InfoResponse>(r)),
+  bookmarks: () => fetchAuth("/api/bookmarks").then((r) => asJson<BookmarksPayload>(r)),
   saveBookmarks: (records: BookmarkRec[]) =>
-    fetch("/api/bookmarks", {
+    fetchAuth("/api/bookmarks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bookmarks: records }),
     }).then((r) => asJson<BookmarksPayload>(r)),
   deleteBook: (name: string) =>
-    fetch(`/api/book?name=${encodeURIComponent(name)}`, { method: "DELETE" }).then((r) => asJson<{ ok: boolean; name: string; id: string }>(r)),
+    fetchAuth(`/api/book?name=${encodeURIComponent(name)}`, { method: "DELETE" }).then((r) => asJson<{ ok: boolean; name: string; id: string }>(r)),
   searchChapters: (q: string) =>
-    fetch(`/api/search?q=${encodeURIComponent(q)}`).then((r) => asJson<{ results: ChapterHit[] }>(r)),
-  progressBackups: () => fetch("/api/progress/backups").then((r) => asJson<{ backups: ProgressBackupEntry[] }>(r)),
+    fetchAuth(`/api/search?q=${encodeURIComponent(q)}`).then((r) => asJson<{ results: ChapterHit[] }>(r)),
+  progressBackups: () => fetchAuth("/api/progress/backups").then((r) => asJson<{ backups: ProgressBackupEntry[] }>(r)),
   restoreProgressBackup: (name: string) =>
-    fetch("/api/progress/restore", {
+    fetchAuth("/api/progress/restore", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ backup: name }),
     }).then((r) => asJson<ProgressPayload>(r)),
   progressBackup: async (): Promise<Blob> => {
-    const r = await fetch("/api/progress/backup/latest");
+    const r = await fetchAuth("/api/progress/backup/latest");
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
     return r.blob();
   },
   restoreProgress: (payload: unknown) =>
-    fetch("/api/progress/restore", {
+    fetchAuth("/api/progress/restore", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     }).then((r) => asJson<ProgressPayload>(r)),
   saveProgress: (book: ProgressRec) =>
-    fetch("/api/progress", {
+    fetchAuth("/api/progress", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ book }),
     }).then((r) => asJson<ProgressPayload>(r)),
-  highlights: () => fetch("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
+  highlights: () => fetchAuth("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
   saveHighlights: (records: HighlightRec[]) =>
-    fetch("/api/highlights", {
+    fetchAuth("/api/highlights", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ highlights: records }),
     }).then((r) => asJson<HighlightsPayload>(r)),
   upload: async (file: File) => {
-    const r = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, {
+    const r = await fetchAuth(`/api/upload?name=${encodeURIComponent(file.name)}`, {
       method: "POST",
       headers: { "Content-Type": "application/epub+zip" },
       body: file,
     });
     return asJson<{ ok: boolean; name: string; size: number }>(r);
   },
-  fonts: () => fetch("/api/fonts").then((r) => asJson<{ fonts: string[] }>(r)),
+  fonts: () => fetchAuth("/api/fonts").then((r) => asJson<{ fonts: string[] }>(r)),
   uploadFont: async (file: File) => {
-    const r = await fetch(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
+    const r = await fetchAuth(`/api/fonts?name=${encodeURIComponent(file.name)}`, {
       method: "POST",
       body: file,
     });
@@ -191,7 +204,8 @@ export function subscribeEvents(onProgress: () => void, onBooks: () => void, onB
   let timer: number | null = null;
   const connect = () => {
     if (closed) return;
-    es = new EventSource("/api/events");
+    const tok = pageToken();
+    es = new EventSource(tok ? `/api/events?token=${encodeURIComponent(tok)}` : "/api/events");
     es.addEventListener("progress", onProgress);
     es.addEventListener("books", onBooks);
     if (onBookmarks) es.addEventListener("bookmarks", onBookmarks);

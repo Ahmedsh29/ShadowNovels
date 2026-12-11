@@ -10,7 +10,7 @@ import { AppearanceDrawer, ContentsDrawer, FindDrawer, HelpDialog, HighlightsDra
 import { Sidebar } from "./sidebar";
 import {
   api, bookLabel, clamp, connectionLabel, defaultPrefs, fmtWhen, isEditableTarget, loadPrefs,
-  makeProgressRecord, pctLabel, pctValue, pickBestUrl, recMeta, savePrefs, sortBooks, statusFromError, subscribeEvents,
+  makeProgressRecord, pageToken, pctLabel, pctValue, pickBestUrl, recMeta, savePrefs, sortBooks, statusFromError, subscribeEvents,
   type Book, type HighlightRec, type ProgressRec, type ReaderPrefs, type ShelfFilter, type SortMode,
   useAnimatedOpen,
 } from "./main";
@@ -21,6 +21,8 @@ function uploadWithProgress(file: File, onPct: (pct: number) => void): Promise<b
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/upload?name=${encodeURIComponent(file.name)}`);
+    const tok = pageToken();
+    if (tok) xhr.setRequestHeader("Authorization", `Bearer ${tok}`);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100)); };
     xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
     xhr.onerror = () => resolve(false);
@@ -981,7 +983,8 @@ export function App() {
   }
 
   const pairUrl = pickBestUrl(infoQ.data);
-  const appLink = `shadownovels://connect?url=${encodeURIComponent(pairUrl)}`;
+  const pairToken = infoQ.data?.token || pageToken();
+  const appLink = `shadownovels://connect?url=${encodeURIComponent(pairUrl)}${pairToken ? `&token=${encodeURIComponent(pairToken)}` : ""}`;
   const pairPayload = appLink;
   const gridCols = prefs.sidebarMode === "rail" ? "app-grid-rail" : "app-grid-open";
   const chromeCls = !prefs.autoHideChrome || chromeVisible ? "opacity-100" : "opacity-0 pointer-events-none";

@@ -317,7 +317,7 @@ object HighlightSync {
                 com.lagradost.quicknovel.db.AppDatabase.getDatabase(context).novelDao().getAll()
             }.getOrDefault(emptyList())
             ShadowSync.ensureHashMigration(context, novels)
-            val remote = fetchRemote(base)
+            val remote = fetchRemote(base, context)
             val merged = merge(loadLocal(context), remote)
             val changed = merged.values.filter { remote[it.id]?.updatedAt != it.updatedAt }
             if (changed.isNotEmpty()) {
@@ -325,7 +325,7 @@ object HighlightSync {
                     "highlights",
                     JSONArray().apply { changed.forEach { put(toJson(it)) } },
                 )
-                if (!ShadowSync.httpPostJson("$base/api/highlights", body)) {
+                if (!ShadowSync.httpPostJson("$base/api/highlights", body, context)) {
                     throw IllegalStateException("highlight push failed")
                 }
             }
@@ -338,8 +338,8 @@ object HighlightSync {
         }.getOrDefault(false)
     }
 
-    private fun fetchRemote(base: String): Map<String, HighlightRec> {
-        val text = ShadowSync.httpGetText("$base/api/highlights")
+    private fun fetchRemote(base: String, context: Context): Map<String, HighlightRec> {
+        val text = ShadowSync.httpGetText("$base/api/highlights", context = context)
             ?: throw IllegalStateException("highlight pull failed")
         val highlights = JSONObject(text).optJSONObject("highlights") ?: JSONObject()
         val out = mutableMapOf<String, HighlightRec>()
