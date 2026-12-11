@@ -24,6 +24,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.FileProvider
 import androidx.preference.PreferenceManager
@@ -62,6 +63,7 @@ class ContinueReadingWidget : AppWidgetProvider() {
                     else -> "$pct% read"
                 }
             )
+            views.setProgressBar(R.id.widget_progress, 100, pct.coerceIn(0, 100), false)
 
             val file = path?.let { File(it) }
             val intent = if (file != null && file.isFile) {
@@ -82,6 +84,24 @@ class ContinueReadingWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, pending)
+
+            // Stored chapter is chapterIndex + 1 (ShadowSync.recordContinue), so it
+            // is exactly the index of the next chapter. No stored chapter, no button.
+            val hasNextChapter = file != null && file.isFile && chapter > 0
+            views.setViewVisibility(
+                R.id.widget_next_chapter,
+                if (hasNextChapter) View.VISIBLE else View.GONE
+            )
+            if (hasNextChapter) {
+                val nextIntent = Intent(intent).apply {
+                    putExtra("shadow_target_index", chapter)
+                }
+                val nextPending = PendingIntent.getActivity(
+                    context, 43, nextIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_next_chapter, nextPending)
+            }
             return views
         }
     }
