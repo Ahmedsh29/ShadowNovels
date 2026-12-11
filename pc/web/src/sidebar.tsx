@@ -114,7 +114,7 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
                 <span className="line-clamp-4 font-serif text-sm italic leading-snug text-muted">{label}</span>
               </span>
             )}
-            {pct >= 99 && <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-surface">Finished</span>}
+            {pct >= 99 && <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-label uppercase tracking-wide text-surface">Finished</span>}
             <span className="absolute inset-x-0 bottom-0 block h-1 bg-track"><span className="block h-full bg-accent" style={{ width: `${pct}%` }} /></span>
           </span>
           <span className="mt-1.5 block line-clamp-2 font-serif text-sm font-semibold leading-tight">{label}</span>

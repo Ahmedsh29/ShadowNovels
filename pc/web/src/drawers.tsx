@@ -432,12 +432,12 @@ export function PairingDrawer(p: PairingDrawerProps) {
                 ].map(([label, value]) => (
                   <div key={label as string} className="rounded border border-line bg-well px-3 py-2 text-center">
                     <div className="font-serif text-xl font-semibold">{value}</div>
-                    <div className="font-mono text-[10px] uppercase tracking-wide text-muted">{label}</div>
+                    <div className="font-mono text-label uppercase tracking-wide text-muted">{label}</div>
                   </div>
                 ))}
               </div>
               <div>
-                <div className="mb-1 font-mono text-[10px] uppercase tracking-wide text-muted">Sync activity · last 14 days</div>
+                <div className="mb-1 font-mono text-label uppercase tracking-wide text-muted">Sync activity · last 14 days</div>
                 <div className="flex h-14 items-end gap-1">
                   {wrapped.activity14.map((n, i) => {
                     const max = Math.max(1, ...wrapped.activity14);
