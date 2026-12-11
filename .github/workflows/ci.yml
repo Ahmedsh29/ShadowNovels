@@ -41,8 +41,9 @@ jobs:
         run: npm run build
 
   android:
-    name: Android unit tests, lint, debug build
+    name: Android unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     defaults:
       run:
         working-directory: android/shadownovels
@@ -58,7 +59,10 @@ jobs:
           packages: "platforms;android-36 build-tools;36.0.0"
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
-      # Debug assembly only: release signing lives in the maintainer's
-      # gitignored local.properties and is never available in CI.
-      - name: Test, lint, assemble debug
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --console=plain
+      # 90-second budget (maintainer rule): unit tests only, warm-cached.
+      # lintDebug + assembleDebug are intentionally NOT in CI (each alone
+      # blew the budget from cold); they stay part of local PR verification.
+      # Release signing lives in the maintainer's gitignored
+      # local.properties and is never available in CI.
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain --build-cache --parallel
