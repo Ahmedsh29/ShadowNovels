@@ -37,6 +37,8 @@ BOOKMARKS_FILE = "bookmarks.json"
 HIGHLIGHTS_FILE = "highlights.json"
 ALIASES_FILE = "aliases.json"
 TOKEN_FILE = "token"
+HISTORY_FILE = "history.json"
+HISTORY_CAP = 200
 BACKUP_DIR = "backups"
 BACKUP_KEEP = 20
 FONTS_DIR = "fonts"
@@ -232,7 +234,10 @@ def merge_bookmarks(current: dict, incoming_books: dict) -> dict:
     return current
 
 
-def merge_progress(current: dict, incoming: dict) -> dict:
+def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
+    """history_sink(bid, loser_record) is called for each displaced record
+    (spec #15): the previous record when an incoming push wins, the incoming
+    record when it loses (stale guard or older timestamp)."""
     # Last-write-wins per book by updatedAt, but preserve unknown fields.
     # Drop device-specific position fields when the winning record comes from a different device.
     device_fields = {
@@ -274,6 +279,8 @@ def merge_progress(current: dict, incoming: dict) -> dict:
             merged = dict(rec)
             merged.update(prev)
             cur_books[bid] = merged
+            if history_sink is not None:
+                history_sink(bid, dict(rec))
             continue
         if rec_ts >= prev_ts:
             merged = dict(prev)
@@ -288,12 +295,62 @@ def merge_progress(current: dict, incoming: dict) -> dict:
                             if f not in rec:
                                 merged.pop(f, None)
             cur_books[bid] = merged
+            if history_sink is not None:
+                history_sink(bid, dict(prev))
         else:
             # keep prev as winner, but fill any missing fields from rec
             merged = dict(rec)
             merged.update(prev)
             cur_books[bid] = merged
+            if history_sink is not None:
+                history_sink(bid, dict(rec))
     return current
+
+
+def _load_history_data(library: Path) -> dict:
+    path = library / PROGRESS_DIR / HISTORY_FILE
+    if not path.exists():
+        return {"books": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {"books": {}}
+    if not isinstance(data, dict) or not isinstance(data.get("books"), dict):
+        return {"books": {}}
+    return data
+
+
+def append_history(library: Path, items: list) -> None:
+    """Append (book_id, loser_record) pairs to the per-book history (spec #15),
+    keeping the newest HISTORY_CAP entries per book (oldest dropped)."""
+    if not items:
+        return
+    data = _load_history_data(library)
+    books = data.setdefault("books", {})
+    stamp = now_ms()
+    for bid, rec in items:
+        if not isinstance(rec, dict):
+            continue
+        entries = books.setdefault(str(bid), [])
+        entries.append({"recordedAt": stamp, "record": dict(rec)})
+        if len(entries) > HISTORY_CAP:
+            del entries[: len(entries) - HISTORY_CAP]
+    _save_sidecar(library / PROGRESS_DIR / HISTORY_FILE, data)
+
+
+def load_history(library: Path, book_id: str) -> list:
+    """History entries for one book, newest first."""
+    entries = _load_history_data(library).get("books", {}).get(book_id) or []
+    return [dict(e) for e in reversed(entries) if isinstance(e, dict)]
+
+
+def find_history_record(library: Path, book_id: str, recorded_at: int):
+    """The record archived at recordedAt for a book, or None."""
+    for entry in load_history(library, book_id):
+        if int(entry.get("recordedAt", 0)) == int(recorded_at):
+            rec = entry.get("record")
+            return dict(rec) if isinstance(rec, dict) else None
+    return None
 
 
 # --- Content-hash Book IDs (spec #33): legacy slug alias map + migration ---

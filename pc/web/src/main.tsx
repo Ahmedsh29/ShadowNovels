@@ -69,6 +69,16 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ backup: name }),
     }).then((r) => asJson<ProgressPayload>(r)),
+  progressHistory: (book: string) =>
+    fetchAuth(`/api/progress/history?book=${encodeURIComponent(book)}`).then((r) =>
+      asJson<{ book: string; entries: { recordedAt: number; record: ProgressRec }[] }>(r)
+    ),
+  restoreHistoryProgress: (book: string, recordedAt: number) =>
+    fetchAuth("/api/progress/history/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ book, recordedAt }),
+    }).then((r) => asJson<ProgressPayload>(r)),
   progressBackup: async (): Promise<Blob> => {
     const r = await fetchAuth("/api/progress/backup/latest");
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
