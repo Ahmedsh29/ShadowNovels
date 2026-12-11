@@ -393,7 +393,15 @@ internal fun DownloadShelfLabels(
                                     }
                                 }
                             }
-                            .padding(end = 22.dp, top = 12.dp),
+                            // Symmetric horizontal padding (11dp each side; first
+                            // label flush to the trim): the gap is shared around
+                            // each word instead of trailing-only after it.
+                            .padding(
+                                start = if (index == 0) 0.dp else 11.dp,
+                                end = 11.dp,
+                                top = 12.dp,
+                                bottom = 2.dp
+                            ),
                         horizontalAlignment = Alignment.Start
                     ) {
                         Text(
