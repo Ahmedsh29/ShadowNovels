@@ -1115,7 +1115,7 @@ export function App() {
             )}
 
             {pairingAnim.mounted && (
-              <PairingDrawer animClass={pairingAnim.closing ? "anim-drawer-out" : undefined} pairUrl={pairUrl} appLink={appLink} pairPayload={pairPayload} urls={infoQ.data?.urls || [window.location.origin]} syncStatus={syncStatus} onClose={() => closeDrawers()} onDownloadBackup={() => void downloadBackup()} onRestore={(f) => void restoreBackup(f)} backups={backupsQ.data?.backups || []} onRestoreBackup={(n) => void restoreBackupByName(n)} drawerRef={pairingDrawerRef} />
+              <PairingDrawer animClass={pairingAnim.closing ? "anim-drawer-out" : undefined} pairUrl={pairUrl} appLink={appLink} pairPayload={pairPayload} urls={infoQ.data?.urls || [window.location.origin]} syncStatus={syncStatus} onClose={() => closeDrawers()} onDownloadBackup={() => void downloadBackup()} onRestore={(f) => void restoreBackup(f)} backups={backupsQ.data?.backups || []} onRestoreBackup={(n) => void restoreBackupByName(n)} historyBooks={(booksQ.data?.books || []).map((b) => ({ id: b.id, name: bookLabel(b.name) }))} onHistoryRestored={() => void qc.invalidateQueries({ queryKey: ["books"] })} drawerRef={pairingDrawerRef} />
             )}
 
             {librarySearchAnim.mounted && (

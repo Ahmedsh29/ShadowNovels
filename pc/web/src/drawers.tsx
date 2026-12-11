@@ -1,7 +1,7 @@
 import { useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { fmtWhen, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ReaderPrefs } from "./main";
+import { api, fmtWhen, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs } from "./main";
 
 export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
 
@@ -148,12 +148,45 @@ type PairingDrawerProps = {
   onRestore: (file?: File | null) => void;
   backups: ProgressBackupEntry[];
   onRestoreBackup: (name: string) => void;
+  historyBooks: { id: string; name: string }[];
+  onHistoryRestored: () => void;
   drawerRef: RefObject<HTMLElement | null>;
   animClass?: string;
 };
 
 export function PairingDrawer(p: PairingDrawerProps) {
   const [confirmName, setConfirmName] = useState<string | null>(null);
+  const [histBook, setHistBook] = useState<string>("");
+  const [histEntries, setHistEntries] = useState<{ recordedAt: number; record: ProgressRec }[] | null>(null);
+  const [confirmHist, setConfirmHist] = useState<number | null>(null);
+  const [histBusy, setHistBusy] = useState(false);
+
+  async function loadHistory(bookId: string) {
+    setHistBook(bookId);
+    setConfirmHist(null);
+    if (!bookId) { setHistEntries(null); return; }
+    try {
+      const res = await api.progressHistory(bookId);
+      setHistEntries(res.entries);
+    } catch {
+      setHistEntries([]);
+    }
+  }
+
+  async function restoreHistory(recordedAt: number) {
+    if (!histBook) return;
+    setHistBusy(true);
+    try {
+      await api.restoreHistoryProgress(histBook, recordedAt);
+      p.onHistoryRestored();
+      await loadHistory(histBook);
+    } catch {
+      // leave entries as-is; generic failure is visible via stale list
+    } finally {
+      setHistBusy(false);
+      setConfirmHist(null);
+    }
+  }
   return (
     <aside id="pairing-drawer" ref={p.drawerRef} role="dialog" aria-label="Pair devices" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
       <div className="flex items-start justify-between gap-3 border-b border-line p-4">
@@ -205,6 +238,41 @@ export function PairingDrawer(p: PairingDrawerProps) {
               ))}
             </div>
           )}
+          <div className="grid gap-2">
+            <div className="text-label uppercase tracking-caption text-muted">Sync history</div>
+            <select
+              className="rounded-xl border border-line bg-well px-3 py-2 font-serif text-base text-ink"
+              value={histBook}
+              onChange={(e) => void loadHistory(e.target.value)}
+            >
+              <option value="">Choose a book…</option>
+              {p.historyBooks.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+            {histEntries !== null && histEntries.length === 0 && (
+              <p className="text-xs leading-5 text-muted">No displaced records yet — entries appear here when a push overwrites a record or loses to a newer one.</p>
+            )}
+            {histEntries?.map((e) => (
+              <div key={e.recordedAt} className="flex items-center justify-between gap-2 rounded border border-line px-3 py-2 font-mono text-label text-soft">
+                <span>
+                  {fmtWhen(e.recordedAt) || e.recordedAt}
+                  {" · "}
+                  {e.record.device || "?"}
+                  {" · "}
+                  {e.record.chapterIndex != null ? `Ch. ${e.record.chapterIndex + 1}` : pctLabel(e.record)}
+                </span>
+                {confirmHist === e.recordedAt ? (
+                  <span className="flex gap-2">
+                    <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95 disabled:opacity-50" disabled={histBusy} onClick={() => void restoreHistory(e.recordedAt)}>Confirm restore</button>
+                    <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95" onClick={() => setConfirmHist(null)}>Cancel</button>
+                  </span>
+                ) : (
+                  <button className="rounded border border-line px-3 py-1 font-serif text-xs transition-transform hover:bg-raised active:scale-95" onClick={() => setConfirmHist(e.recordedAt)}>Restore</button>
+                )}
+              </div>
+            ))}
+          </div>
           <p className="text-xs leading-5 text-muted">Progress snapshots save automatically on this PC before every change. Restore replaces current progress with the chosen file.</p>
         </div>
         <div className="grid gap-2">

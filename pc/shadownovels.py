@@ -42,7 +42,7 @@ try:
     from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from syncstore import (
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
-        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_or_create_token, load_progress, token_matches,
+        append_history, canonical_id, find_history_record, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_history, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
@@ -50,7 +50,7 @@ except ImportError:  # running as pc.shadownovels from the repo root
     from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from pc.syncstore import (
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
-        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_or_create_token, load_progress, token_matches,
+        append_history, canonical_id, find_history_record, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_history, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
@@ -366,6 +366,11 @@ class Handler(BaseHTTPRequestHandler):
             with _lock:
                 prog = load_progress(self.library)
             return self._json(HTTPStatus.OK, prog)
+        if path == "/api/progress/history":
+            bid = _canonical((qs.get("book") or [""])[0])
+            with _lock:
+                entries = load_history(self.library, bid)
+            return self._json(HTTPStatus.OK, {"book": bid, "entries": entries})
         if path == "/api/progress/backups":
             with _lock:
                 return self._json(HTTPStatus.OK, {"backups": list_progress_backups(self.library)})
@@ -614,7 +619,9 @@ class Handler(BaseHTTPRequestHandler):
                     for rec in merged["books"].values():
                         rec["updatedAt"] = stamp
                         rec["device"] = "pc"
+                    displaced = _displaced(load_progress(self.library).get("books", {}), merged["books"])
                     save_progress(self.library, merged)
+                    append_history(self.library, displaced)
                 _sse_publish("progress", {"books": merged.get("books", {})})
                 return self._json(HTTPStatus.OK, merged)
             books_in = incoming.get("books")
@@ -628,7 +635,36 @@ class Handler(BaseHTTPRequestHandler):
                 rec["device"] = "pc"
             with _lock:
                 merged = {"version": 1, "books": clean}
+                displaced = _displaced(load_progress(self.library).get("books", {}), clean)
                 save_progress(self.library, merged)
+                append_history(self.library, displaced)
+            _sse_publish("progress", {"books": merged.get("books", {})})
+            return self._json(HTTPStatus.OK, merged)
+        if path == "/api/progress/history/restore":
+            try:
+                req = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            bid = _canonical(str(req.get("book") or ""))
+            recorded_at = req.get("recordedAt")
+            if not bid or not isinstance(recorded_at, int):
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "restore needs book and recordedAt"})
+            with _lock:
+                rec = find_history_record(self.library, bid, recorded_at)
+                if rec is None:
+                    return self._json(HTTPStatus.NOT_FOUND, {"error": "history entry not found"})
+                cur = load_progress(self.library)
+                displaced = []
+                prev = cur.get("books", {}).get(bid)
+                if isinstance(prev, dict):
+                    displaced.append((bid, dict(prev)))
+                rec["id"] = bid
+                rec["updatedAt"] = now_ms()
+                rec["device"] = "pc"
+                cur.setdefault("books", {})[bid] = rec
+                save_progress(self.library, cur)
+                append_history(self.library, displaced)
+                merged = cur
             _sse_publish("progress", {"books": merged.get("books", {})})
             return self._json(HTTPStatus.OK, merged)
         if path != "/api/progress":
@@ -652,8 +688,13 @@ class Handler(BaseHTTPRequestHandler):
                     _canonical(str(k)): ({**v, "id": _canonical(str(k))} if isinstance(v, dict) else v)
                     for k, v in incoming["books"].items()
                 }}
-            merged = merge_progress(cur, incoming)
+            hist_items: list = []
+            merged = merge_progress(
+                cur, incoming,
+                history_sink=lambda bid, rec: hist_items.append((bid, rec)),
+            )
             save_progress(self.library, merged)
+            append_history(self.library, hist_items)
         _sse_publish("progress", {"books": merged.get("books", {})})
         return self._json(HTTPStatus.OK, merged)
 
@@ -703,6 +744,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
+
+
+def _displaced(before_books: dict, after_books: dict) -> list:
+    """(bid, previous_record) pairs replaced by a wholesale restore (spec #15)."""
+    return [
+        (bid, dict(rec))
+        for bid, rec in (before_books or {}).items()
+        if isinstance(rec, dict) and bid in (after_books or {})
+    ]
 
 
 def _migrate_store(library: Path) -> None:
