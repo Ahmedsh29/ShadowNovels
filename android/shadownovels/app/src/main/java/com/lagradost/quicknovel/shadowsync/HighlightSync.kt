@@ -114,12 +114,7 @@ object HighlightSync {
 
     fun allForBook(context: Context, bookId: String): List<HighlightRec> =
         loadLocal(context).values
-            // Transitional (spec #33): slug-keyed lookups from binding code
-            // still find hash-keyed records via the record's own title slug.
-            .filter {
-                (it.bookId == bookId || ShadowSync.bookId(it.name) == bookId) &&
-                    !it.deleted && it.text.isNotBlank()
-            }
+            .filter { it.bookId == bookId && !it.deleted && it.text.isNotBlank() }
             .sortedBy { it.createdAt }
 
     /** Rewrite record bookIds through a legacy-slug -> hash-id alias map. */
@@ -248,8 +243,16 @@ object HighlightSync {
         chapterIndex: Int,
         chapterHref: String?,
         text: CharSequence,
+        bookName: String? = null,
     ): CharSequence {
-        val recs = recsForChapter(context, bookId, chapterIndex, chapterHref)
+        // bookName match covers the window before the canonical id for this
+        // title has been computed this session (binding is synchronous).
+        val recs = loadLocal(context).values
+            .filter {
+                (it.bookId == bookId || (bookName != null && it.name == bookName)) &&
+                    !it.deleted && it.text.isNotBlank()
+            }
+            .filter { matchesChapter(it.chapterIndex, it.chapterHref, chapterIndex, chapterHref) }
         if (recs.isEmpty()) return text
         val spannable = SpannableString(text)
         val plain = text.toString()

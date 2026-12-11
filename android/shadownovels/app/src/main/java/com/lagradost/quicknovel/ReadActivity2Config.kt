@@ -384,8 +384,8 @@ internal fun ReadActivity2.showLibraryChapterSearch() {
             val novel = runCatching {
                 AppDatabase.getDatabase(ctx).novelDao().getAll()
                     .firstOrNull {
-                        ShadowSync.bookId(it.name) == hit.id || it.name == hit.name ||
-                            it.source == hit.name || ShadowSync.localHashId(ctx, it) == hit.id
+                        it.name == hit.name || it.source == hit.name ||
+                            ShadowSync.localHashId(ctx, it) == hit.id
                     }
             }.getOrNull()
             val file = novel?.filePath?.let { File(it) }

@@ -227,12 +227,10 @@ object ShadowSync {
             (server[fromNameParam] ?: server[fromNameParam.substringAfterLast('/')])
                 ?.let { return rememberSyncId(novel.name, it) }
         }
-        val legacy = if (src.endsWith(".epub", true) && !src.contains("://") && !src.startsWith("/")) {
-            bookId(src.substringAfterLast('/'))
-        } else {
-            bookId(novel.name)
-        }
-        return rememberSyncId(novel.name, legacy)
+        // Last resort for books with no local file and no PC catalog entry:
+        // slug identity keeps them syncing (the server alias-resolves it when
+        // a catalog file later matches) instead of silently not syncing.
+        return rememberSyncId(novel.name, bookId(novel.name))
     }
 
     /**
@@ -450,7 +448,7 @@ object ShadowSync {
                 val rec = bookmarkFromJson(books.getJSONObject(bid)) ?: continue
                 if (rec.updatedAt <= applied.optLong(bid, 0L)) continue
                 val novel = novels.firstOrNull {
-                    idsByNovel[it.id] == rec.id || bookId(it.name) == rec.id || it.name == rec.name
+                    idsByNovel[it.id] == rec.id || it.name == rec.name
                 }
                 if (novel != null) {
                     dao.updateBookmarkType(novel.id, rec.bookmarkType.takeIf { it != 0 })
@@ -483,8 +481,7 @@ object ShadowSync {
                     else -> null
                 } ?: continue
                 val hashId = hashIdFromFullHex(n.hash) ?: hashIdForFile(context, epub)
-                if (existing.contains(bookId(n.name)) || existing.contains(bookId(epub.name)) ||
-                    (hashId != null && existing.contains(hashId))) continue
+                if (hashId != null && existing.contains(hashId)) continue
                 if (uploadBook(context, epub, n.name + ".epub")) uploaded++
             }
             uploaded
@@ -519,8 +516,6 @@ object ShadowSync {
             if (removed > 0) recordSync(context, true, "Removed $removed duplicate volume book(s)")
             val localIds = mutableSetOf<String>()
             for (n in dao.getAll()) {
-                localIds += bookId(n.name)
-                n.filePath?.let { localIds += bookId(java.io.File(it).name) }
                 (hashIdFromFullHex(n.hash)
                     ?: epubFileForPath(n.filePath)?.let { hashIdForFile(context, it) })
                     ?.let { localIds += it }
@@ -568,8 +563,6 @@ object ShadowSync {
             if (removedVolumes > 0) recordSync(context, true, "Removed $removedVolumes duplicate volume book(s)")
             localIds.clear()
             for (n in dao.getAll()) {
-                localIds += bookId(n.name)
-                n.filePath?.let { localIds += bookId(java.io.File(it).name) }
                 (hashIdFromFullHex(n.hash)
                     ?: epubFileForPath(n.filePath)?.let { hashIdForFile(context, it) })
                     ?.let { localIds += it }
@@ -585,7 +578,6 @@ object ShadowSync {
                 // itself is the root-level EPUB, synced on its own.
                 if (pcName.contains('/')) { localIds += pcId; continue }
                 if (pcId in localIds) continue
-                if (pcTitle != null && bookId(pcTitle) in localIds) continue
                 val title = pcTitle
                     ?: pcName.substringAfterLast('/').replace(Regex("\\.epub$", RegexOption.IGNORE_CASE), "")
                 val author = pc.optString("author").takeIf { it.isNotBlank() } ?: "Unknown Author"
@@ -633,7 +625,6 @@ object ShadowSync {
                     )
                 )
                 localIds += pcId
-                localIds += bookId(title)
                 downloaded++
             }
             if (downloaded > 0) recordSync(context, true, "Downloaded $downloaded book(s) from PC")
@@ -893,10 +884,9 @@ object ShadowSync {
     }
 
     /**
-     * Upload-dedupe keys for PC books: file ids plus title ids. Phone book
-     * names are titles, PC file names are often different (e.g.
-     * pes-bems-eli5-guide.epub vs its title), so matching ids alone
-     * re-uploads the same book under the title filename.
+     * Upload-dedupe keys for PC books: canonical content-hash ids only.
+     * Phone books resolve to the same hash from their local file, so no
+     * title/filename matching is needed (spec #33).
      */
     suspend fun listPcBookKeys(context: Context): Set<String> = withContext(Dispatchers.IO) {
         val base = pcUrl(context)
@@ -908,7 +898,6 @@ object ShadowSync {
             for (i in 0 until arr.length()) {
                 val b = arr.optJSONObject(i) ?: continue
                 b.optString("id").takeIf { it.isNotBlank() }?.let { keys += it }
-                b.optString("title").takeIf { it.isNotBlank() }?.let { keys += bookId(it) }
             }
             keys
         }.onFailure { Log.w(TAG, "list book keys failed", it) }.getOrDefault(emptySet())
