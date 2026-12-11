@@ -40,29 +40,8 @@ jobs:
       - name: Build
         run: npm run build
 
-  android:
-    name: Android unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    defaults:
-      run:
-        working-directory: android/shadownovels
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platforms;android-36 build-tools;36.0.0"
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-      # 90-second budget (maintainer rule): unit tests only, warm-cached.
-      # lintDebug + assembleDebug are intentionally NOT in CI (each alone
-      # blew the budget from cold); they stay part of local PR verification.
-      # Release signing lives in the maintainer's gitignored
-      # local.properties and is never available in CI.
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --console=plain --build-cache --parallel
+  # NOTE: no Android job. A cold Gradle compile of this app cannot finish
+  # inside the maintainer's 90-second budget (measured 5m50s for
+  # tests+lint+assemble; unit tests alone still exceed it cold), so Android
+  # verification stays local per-PR (testDebugUnitTest + lintDebug).
+  # Revisit only if a warm-cache run proves <90s end to end.
