@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { api, fmtWhen, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs } from "./main";
+import { api, computeWrapped, fmtWhen, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs, type WrappedStats } from "./main";
 
 export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
 
@@ -274,6 +274,29 @@ export function PairingDrawer(p: PairingDrawerProps) {
     }
   }
 
+  const [wrapped, setWrapped] = useState<WrappedStats | null>(null);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [booksRes, hl] = await Promise.all([api.books(), api.highlights()]);
+        const hists: Record<string, { recordedAt: number }[]> = {};
+        await Promise.all(
+          booksRes.books.map(async (b) => {
+            try {
+              const h = await api.progressHistory(b.id);
+              hists[b.id] = h.entries;
+            } catch { /* book without history */ }
+          })
+        );
+        if (!live) return;
+        const hlCount = Object.values(hl.highlights).filter((r) => !r.deleted).length;
+        setWrapped(computeWrapped(booksRes.books, booksRes.progress.books, hlCount, hists, Date.now()));
+      } catch { /* stats are best-effort */ }
+    })();
+    return () => { live = false; };
+  }, []);
+
   async function restoreHistory(recordedAt: number) {
     if (!histBook) return;
     setHistBusy(true);
@@ -374,6 +397,42 @@ export function PairingDrawer(p: PairingDrawerProps) {
               </div>
             ))}
           </div>
+          {wrapped && (
+            <div className="grid gap-2">
+              <div className="text-label uppercase tracking-caption text-muted">Reading Wrapped</div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  ["Books", wrapped.totalBooks],
+                  ["In progress", wrapped.inProgress],
+                  ["Finished", wrapped.finished],
+                  ["Not started", wrapped.notStarted],
+                  ["Highlights", wrapped.highlightCount],
+                  ["Active days · 30d", wrapped.activeDays30],
+                ].map(([label, value]) => (
+                  <div key={label as string} className="rounded border border-line bg-well px-3 py-2 text-center">
+                    <div className="font-serif text-xl font-semibold">{value}</div>
+                    <div className="font-mono text-[10px] uppercase tracking-wide text-muted">{label}</div>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="mb-1 font-mono text-[10px] uppercase tracking-wide text-muted">Sync activity · last 14 days</div>
+                <div className="flex h-14 items-end gap-1">
+                  {wrapped.activity14.map((n, i) => {
+                    const max = Math.max(1, ...wrapped.activity14);
+                    return (
+                      <div key={i} title={`${n} entries`} className="flex-1 rounded-t bg-accent/70" style={{ height: `${Math.max(4, Math.round((n / max) * 100))}%` }} />
+                    );
+                  })}
+                </div>
+              </div>
+              {wrapped.largestBook && (
+                <p className="text-xs leading-5 text-muted">
+                  Largest book: <span className="text-soft">{wrapped.largestBook}</span> ({wrapped.largestSizeMb} MB). Finished counts as ≥99.5% read.
+                </p>
+              )}
+            </div>
+          )}
           <p className="text-xs leading-5 text-muted">Progress snapshots save automatically on this PC before every change. Restore replaces current progress with the chosen file.</p>
         </div>
         <div className="grid gap-2">

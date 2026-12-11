@@ -161,6 +161,63 @@ export type HighlightRec = {
 };
 export type HighlightsPayload = { version: number; highlights: Record<string, HighlightRec> };
 
+export type WrappedStats = {
+  totalBooks: number;
+  inProgress: number;
+  finished: number;
+  notStarted: number;
+  highlightCount: number;
+  activeDays30: number;
+  activity14: number[]; // history entries per day, oldest first, len 14
+  largestBook: string | null;
+  largestSizeMb: number;
+};
+
+/** Reading Wrapped aggregation (spec #54 / backlog #20). Pure over already-synced data. */
+export function computeWrapped(
+  books: Book[],
+  progress: Record<string, ProgressRec>,
+  highlightCount: number,
+  histories: Record<string, { recordedAt: number }[]>,
+  now: number
+): WrappedStats {
+  let inProgress = 0;
+  let finished = 0;
+  let notStarted = 0;
+  let largest: Book | null = null;
+  for (const b of books) {
+    const pct = progress[b.id]?.percent || 0;
+    if (pct >= 0.995) finished++;
+    else if (pct > 0) inProgress++;
+    else notStarted++;
+    if (!largest || b.size > largest.size) largest = b;
+  }
+  const dayMs = 24 * 60 * 60 * 1000;
+  const dayKey = (t: number) => Math.floor(t / dayMs);
+  const today = dayKey(now);
+  const activeDays = new Set<number>();
+  const activity14 = new Array<number>(14).fill(0);
+  for (const entries of Object.values(histories)) {
+    for (const e of entries) {
+      const d = dayKey(e.recordedAt);
+      if (d > today - 30 && d <= today) activeDays.add(d);
+      const ago = today - d;
+      if (ago >= 0 && ago < 14) activity14[13 - ago]++;
+    }
+  }
+  return {
+    totalBooks: books.length,
+    inProgress,
+    finished,
+    notStarted,
+    highlightCount,
+    activeDays30: activeDays.size,
+    activity14,
+    largestBook: largest ? largest.title || bookLabel(largest.name) : null,
+    largestSizeMb: largest ? Math.round((largest.size / (1024 * 1024)) * 10) / 10 : 0,
+  };
+}
+
 export type SidebarMode = "open" | "rail";
 export const SIDEBAR_WIDTH_DEFAULT = 320;
 export const SIDEBAR_WIDTH_MIN = 240;
