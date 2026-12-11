@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { api, computeWrapped, fmtWhen, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs, type WrappedStats } from "./main";
+import { api, computeWrapped, downloadTextFile, fmtWhen, highlightsToAnkiTsv, highlightsToMarkdown, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs, type WrappedStats } from "./main";
 
 export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
 
@@ -297,6 +297,27 @@ export function PairingDrawer(p: PairingDrawerProps) {
     return () => { live = false; };
   }, []);
 
+  async function exportAllHighlights(kind: "md" | "tsv") {
+    try {
+      const hl = await api.highlights();
+      const recs = Object.values(hl.highlights).filter((r) => !r.deleted);
+      if (kind === "tsv") {
+        downloadTextFile("shadownovels-highlights.tsv", highlightsToAnkiTsv(recs), "text/tab-separated-values");
+        return;
+      }
+      const nameById = new Map(p.historyBooks.map((b) => [b.id, b.name]));
+      const byBook = new Map<string, HighlightRec[]>();
+      for (const r of recs) {
+        const name = r.name || nameById.get(r.bookId) || "Unknown book";
+        const arr = byBook.get(r.bookId) || [];
+        arr.push({ ...r, name });
+        byBook.set(r.bookId, arr);
+      }
+      const parts = [...byBook.values()].map((list) => highlightsToMarkdown(list, list[0]?.name || "Highlights"));
+      downloadTextFile("shadownovels-highlights.md", parts.join("\n"), "text/markdown");
+    } catch { /* export is best-effort from the drawer */ }
+  }
+
   async function restoreHistory(recordedAt: number) {
     if (!histBook) return;
     setHistBusy(true);
@@ -433,6 +454,13 @@ export function PairingDrawer(p: PairingDrawerProps) {
               )}
             </div>
           )}
+          <div className="grid gap-2">
+            <div className="text-label uppercase tracking-caption text-muted">Export highlights</div>
+            <div className="flex gap-2">
+              <button className="flex-1 rounded-full border border-line px-3 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => void exportAllHighlights("md")}>All books · .md</button>
+              <button className="flex-1 rounded-full border border-line px-3 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => void exportAllHighlights("tsv")}>All books · Anki .tsv</button>
+            </div>
+          </div>
           <p className="text-xs leading-5 text-muted">Progress snapshots save automatically on this PC before every change. Restore replaces current progress with the chosen file.</p>
         </div>
         <div className="grid gap-2">
@@ -503,6 +531,9 @@ type HighlightsDrawerProps = {
 };
 
 export function HighlightsDrawer(p: HighlightsDrawerProps) {
+  const recs = p.items.map((it) => it.rec);
+  const bookName = recs.find((r) => r.name)?.name || "Highlights";
+  const slug = bookName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "highlights";
   return (
     <aside id="highlights-drawer" ref={p.drawerRef} role="dialog" aria-label="Highlights" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
       <div className="flex items-start justify-between gap-3 border-b border-line p-4">
@@ -522,6 +553,12 @@ export function HighlightsDrawer(p: HighlightsDrawerProps) {
           </div>
         ))}
       </div>
+      {recs.length > 0 && (
+        <div className="flex gap-2 border-t border-line p-3">
+          <button className="flex-1 rounded-full border border-line px-3 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => downloadTextFile(`${slug}-highlights.md`, highlightsToMarkdown(recs, bookName), "text/markdown")}>Export .md</button>
+          <button className="flex-1 rounded-full border border-line px-3 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => downloadTextFile(`${slug}-highlights.tsv`, highlightsToAnkiTsv(recs), "text/tab-separated-values")}>Export Anki .tsv</button>
+        </div>
+      )}
     </aside>
   );
 }

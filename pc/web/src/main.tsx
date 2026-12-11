@@ -150,6 +150,7 @@ export type HighlightRec = {
   bookId: string;
   name?: string;
   chapterHref?: string | null;
+  chapterIndex?: number | null;
   cfi: string;
   text: string;
   note?: string;
@@ -172,6 +173,63 @@ export type WrappedStats = {
   largestBook: string | null;
   largestSizeMb: number;
 };
+
+export function highlightChapterLabel(rec: HighlightRec): string {
+  if (rec.chapterIndex != null) return `Ch. ${rec.chapterIndex + 1}`;
+  if (rec.chapterHref) {
+    const base = rec.chapterHref.split("/").pop() || "";
+    return base.replace(/\.(xhtml|html)$/i, "");
+  }
+  return "Unknown chapter";
+}
+
+function liveHighlights(recs: HighlightRec[]): HighlightRec[] {
+  return recs
+    .filter((r) => !r.deleted && (r.text || "").trim().length > 0)
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+
+/** Markdown export for one book's highlights (spec #53 / backlog #19). */
+export function highlightsToMarkdown(recs: HighlightRec[], bookName: string): string {
+  const live = liveHighlights(recs);
+  const lines: string[] = [`# ${bookName || "Highlights"}`, ""];
+  for (const r of live) {
+    for (const line of r.text.split(/\r?\n/)) lines.push(`> ${line}`);
+    if (r.note) lines.push(`> — note: ${r.note}`);
+    const when = r.createdAt ? new Date(r.createdAt).toISOString().slice(0, 10) : "";
+    lines.push(`> — ${highlightChapterLabel(r)}${when ? ` · ${when}` : ""}`);
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+function tsvField(s: string): string {
+  return s.replace(/\t/g, " ").replace(/\r\n|\r|\n/g, "<br>");
+}
+
+/** Anki TSV import (Front/Back/Tags) for a flat highlight list (spec #53). */
+export function highlightsToAnkiTsv(recs: HighlightRec[]): string {
+  const live = liveHighlights(recs);
+  const lines = ["#separator:tab", "#html:true", "#columns:Front\tBack\tTags"];
+  for (const r of live) {
+    const book = r.name || "Unknown book";
+    const front = tsvField(r.note ? `${r.text}\n— ${r.note}` : r.text);
+    const back = tsvField(`${book} · ${highlightChapterLabel(r)}`);
+    const tags = book.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    lines.push(`${front}\t${back}\t${tags}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function downloadTextFile(filename: string, text: string, mime: string): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 /** Reading Wrapped aggregation (spec #54 / backlog #20). Pure over already-synced data. */
 export function computeWrapped(
