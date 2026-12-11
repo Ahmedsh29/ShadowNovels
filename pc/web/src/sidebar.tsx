@@ -12,9 +12,14 @@ import {
   SidebarSimpleIcon, TrashIcon, XIcon,
 } from "@phosphor-icons/react";
 import {
-  bookLabel, clamp, pctValue, recMeta, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN,
+  bookLabel, clamp, pageToken, pctValue, recMeta, SIDEBAR_WIDTH_DEFAULT, SIDEBAR_WIDTH_MAX, SIDEBAR_WIDTH_MIN,
   type Book, type BookmarkRec, type ProgressRec, type ShelfFilter, type SidebarMode, type SortMode,
 } from "./main";
+
+function coverUrl(name: string): string {
+  const t = pageToken();
+  return `/api/cover?name=${encodeURIComponent(name)}${t ? `&token=${encodeURIComponent(t)}` : ""}`;
+}
 
 const SHELF_FILTERS: Array<{ id: ShelfFilter; label: string }> = [
   { id: "all", label: "All" },
@@ -37,6 +42,8 @@ type SidebarProps = {
   onRefresh: () => void;
   shelfFilter: ShelfFilter;
   onShelfFilterChange: (filter: ShelfFilter) => void;
+  shelfView: "list" | "gallery";
+  onShelfViewChange: (view: "list" | "gallery") => void;
   bookCount: number;
   connectionText: string;
   items: SidebarItem[];
@@ -66,7 +73,7 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
               <div className="flex items-start gap-1 px-2 py-2">
                 <button onClick={() => p.onOpenBook(b)} aria-current={p.currentId === b.id ? "true" : undefined} title={b.name} className="flex min-w-0 flex-1 items-start gap-3 text-left">
                   {b.hasCover && !p.coverFailed[b.id] ? (
-                    <img src={`/api/cover?name=${encodeURIComponent(b.name)}`} alt="" loading="lazy" onError={() => p.onCoverError(b.id)} className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover" />
+                    <img src={coverUrl(b.name)} alt="" loading="lazy" onError={() => p.onCoverError(b.id)} className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover" />
                   ) : (
                     <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-well font-serif text-sm font-semibold text-soft">{label.split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "•"}</span>
                   )}
@@ -89,6 +96,42 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
               )}
             </li>
           );
+  };
+
+  const renderGalleryItem = (b: SidebarItem) => {
+    const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
+    const label = b.title || bookLabel(b.name);
+    const pct = pctValue(b.rec);
+    return (
+      <div key={b.id} className={`group relative rounded-2xl p-1.5 transition ${p.currentId === b.id ? "bg-selected" : "hover:bg-row-hover"}`}>
+        <button onClick={() => p.onOpenBook(b)} aria-current={p.currentId === b.id ? "true" : undefined} title={b.name} className="block w-full text-left">
+          <span className="relative block aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-well">
+            {b.hasCover && !p.coverFailed[b.id] ? (
+              <img src={coverUrl(b.name)} alt="" loading="lazy" onError={() => p.onCoverError(b.id)} className="h-full w-full object-cover" />
+            ) : (
+              <span aria-hidden="true" className="flex h-full w-full flex-col items-center justify-center gap-2 p-3 text-center">
+                <span className="font-serif text-3xl font-semibold text-soft">{label.split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "•"}</span>
+                <span className="line-clamp-4 font-serif text-sm italic leading-snug text-muted">{label}</span>
+              </span>
+            )}
+            {pct >= 99 && <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-surface">Finished</span>}
+            <span className="absolute inset-x-0 bottom-0 block h-1 bg-track"><span className="block h-full bg-accent" style={{ width: `${pct}%` }} /></span>
+          </span>
+          <span className="mt-1.5 block line-clamp-2 font-serif text-sm font-semibold leading-tight">{label}</span>
+          {b.author && <span className="block truncate font-serif text-xs italic text-muted">{b.author}</span>}
+          <span className="block font-mono text-label uppercase tracking-caption text-muted">{recMeta(b.rec)}</span>
+        </button>
+        <button aria-pressed={starred} aria-label={starred ? `Remove bookmark from ${label}` : `Bookmark ${label}`} title={starred ? "Bookmarked" : "Bookmark"} onClick={() => p.onToggleBookmark(b)} className={`absolute right-2.5 top-2.5 rounded-full bg-panel/80 p-1 transition-all hover:opacity-100 active:scale-90 ${starred ? "text-accent" : "text-muted opacity-0 group-hover:opacity-100"}`}><BookmarkIcon size={16} weight={starred ? "fill" : "regular"} /></button>
+        <button aria-label={`Delete ${label}`} title="Delete book" onClick={() => p.onDeleteRequest(b.id)} className="absolute left-2.5 top-2.5 rounded-full bg-panel/80 p-1 text-muted opacity-0 transition-all hover:text-accent focus-visible:opacity-100 group-hover:opacity-100 active:scale-90"><TrashIcon size={15} /></button>
+        {p.confirmDeleteId === b.id && (
+          <div className="sb-full flex items-center gap-2 px-1 pb-1 pt-2 font-mono text-xs">
+            <span className="text-danger-ink">Delete permanently?</span>
+            <button className="rounded border border-danger-line px-2 py-1 text-danger-ink" onClick={() => p.onConfirmDelete(b.name)}>Delete</button>
+            <button className="rounded border border-line px-2 py-1" onClick={() => p.onCancelDelete()}>Cancel</button>
+          </div>
+        )}
+      </div>
+    );
   };
 
   const groups: { key: string; label: string; items: SidebarItem[] }[] = [];
@@ -218,11 +261,20 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
             <button key={f.id} aria-pressed={p.shelfFilter === f.id} onClick={() => p.onShelfFilterChange(f.id)} className={`font-serif text-base underline-offset-4 ${p.shelfFilter === f.id ? "text-ink underline" : "text-muted hover:text-soft"}`}>{f.label}</button>
           ))}
         </div>
+        <div className="flex gap-2" role="group" aria-label="Shelf view">
+          {(["list", "gallery"] as const).map((v) => (
+            <button key={v} aria-pressed={p.shelfView === v} onClick={() => p.onShelfViewChange(v)} className={`rounded-full border px-3 py-1 font-serif text-sm transition-transform hover:bg-raised active:scale-95 ${p.shelfView === v ? "border-line bg-well text-ink" : "border-transparent text-muted"}`}>{v === "list" ? "List" : "Gallery"}</button>
+          ))}
+        </div>
       </div>
       
       <ul className="min-h-0 flex-1 overflow-auto p-2">
         {p.items.length === 0 && <li className="p-4 text-sm text-muted">{p.bookCount ? "No books match this search." : "No EPUB files found in the library folder."}</li>}
-        {showGroups ? orderedGroups.map((g) => (
+        {p.shelfView === "gallery" ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-1">
+            {p.items.map(renderGalleryItem)}
+          </div>
+        ) : showGroups ? orderedGroups.map((g) => (
           <li key={g.key || "__root__"}>
             <button aria-expanded={!isCollapsed(g.key)} onClick={() => toggleGroup(g.key)} className="sb-full flex w-full items-center gap-2 px-3 pt-3 pb-1 text-left font-mono text-label uppercase tracking-caption text-muted hover:text-ink">
               <CaretRightIcon aria-hidden="true" size={13} className={`transition-transform duration-200 ease-out ${isCollapsed(g.key) ? "" : "rotate-90"}`} />
