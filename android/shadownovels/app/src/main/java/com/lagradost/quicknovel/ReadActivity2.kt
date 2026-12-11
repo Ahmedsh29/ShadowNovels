@@ -20,6 +20,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
+import androidx.activity.OnBackPressedCallback
 import android.widget.TextView
 import android.widget.AbsListView
 import android.widget.ArrayAdapter
@@ -156,10 +157,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) {
-            kill()
-            return true
-        }
+        // Back is handled by the OnBackPressedCallback registered in onCreate
+        // (predictive back at target 36 no longer dispatches KEYCODE_BACK).
         if ((keyCode != KeyEvent.KEYCODE_VOLUME_DOWN && keyCode != KeyEvent.KEYCODE_VOLUME_UP)) return false
 
         // if we have the bottom bar up then we ignore the override functionality
@@ -363,6 +362,15 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         readActivity = this
         binding = ReadMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        // Predictive back (default at target 36) no longer dispatches
+        // KEYCODE_BACK to onKeyDown; route Back through the dispatcher so
+        // kill() (TTS notification cancel + finish) always runs.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                kill()
+            }
+        })
 
         updateGlobalBackground()
         updateGlobalAura()
