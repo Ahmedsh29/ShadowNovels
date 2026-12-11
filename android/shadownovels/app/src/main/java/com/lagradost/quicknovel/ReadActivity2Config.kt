@@ -299,39 +299,48 @@ internal fun ReadActivity2.createShadowHighlight(text: String, chapterIndex: Int
     val ctx = this
     val name = runCatching { viewModel.book.title() }.getOrNull() ?: return
     val now = System.currentTimeMillis()
-    val rec = HighlightSync.HighlightRec(
-        id = UUID.randomUUID().toString(),
-        bookId = ShadowSync.bookId(name),
-        name = name,
-        chapterHref = runCatching { viewModel.book.getChapterHref(chapterIndex) }.getOrNull(),
-        chapterIndex = chapterIndex,
-        cfi = "",
-        text = trimmed,
-        color = "yellow",
-        createdAt = now,
-        updatedAt = now,
-        device = "phone",
-    )
-    HighlightSync.put(this, rec)
-    updateTextAdapterConfig()
-    showToast("Highlighted")
-    lifecycleScope.launch { HighlightSync.sync(ctx) }
+    val href = runCatching { viewModel.book.getChapterHref(chapterIndex) }.getOrNull()
+    lifecycleScope.launch {
+        val rec = HighlightSync.HighlightRec(
+            id = UUID.randomUUID().toString(),
+            bookId = ShadowSync.syncIdForTitle(ctx, name),
+            name = name,
+            chapterHref = href,
+            chapterIndex = chapterIndex,
+            cfi = "",
+            text = trimmed,
+            color = "yellow",
+            createdAt = now,
+            updatedAt = now,
+            device = "phone",
+        )
+        HighlightSync.put(ctx, rec)
+        updateTextAdapterConfig()
+        showToast("Highlighted")
+        HighlightSync.sync(ctx)
+    }
 }
 
 internal fun ReadActivity2.showShadowHighlights() {
     val ctx = this
     val name = runCatching { viewModel.book.title() }.getOrNull() ?: return
     val sheet = HighlightsBottomSheet()
-    sheet.highlights = HighlightSync.allForBook(this, ShadowSync.bookId(name))
+    lifecycleScope.launch {
+        sheet.highlights = HighlightSync.allForBook(ctx, ShadowSync.syncIdForTitle(ctx, name))
+        presentShadowHighlightsSheet(sheet)
+    }
+}
+
+internal fun ReadActivity2.presentShadowHighlightsSheet(sheet: HighlightsBottomSheet) {
     sheet.onOpenHighlight = { rec ->
         val idx = rec.chapterIndex
             ?: rec.chapterHref?.let { runCatching { viewModel.book.indexOfChapterHref(it) }.getOrNull() }
         if (idx != null) viewModel.seekToChapter(idx) else showToast("Chapter not found in this book")
     }
     sheet.onDeleteHighlight = { rec ->
-        HighlightSync.delete(ctx, rec.id)
+        HighlightSync.delete(this@presentShadowHighlightsSheet, rec.id)
         updateTextAdapterConfig()
-        lifecycleScope.launch { HighlightSync.sync(ctx) }
+        lifecycleScope.launch { HighlightSync.sync(this@presentShadowHighlightsSheet) }
     }
     sheet.show(supportFragmentManager, "highlights")
 }
@@ -366,14 +375,18 @@ internal fun ReadActivity2.showLibraryChapterSearch() {
     val sheet = LibraryChapterSearchSheet()
     sheet.onResultSelected = { hit ->
         val currentName = runCatching { viewModel.book.title() }.getOrNull()
-        if (currentName != null && ShadowSync.bookId(currentName) == hit.id) {
+        lifecycleScope.launch {
+        val currentSyncId = currentName?.let { ShadowSync.syncIdForTitle(ctx, it) }
+        if (currentSyncId != null && currentSyncId == hit.id) {
             val idx = runCatching { viewModel.book.indexOfChapterHref(hit.href) }.getOrNull()
             if (idx != null) viewModel.seekToChapter(idx) else showToast("Chapter not found in this book")
         } else {
-            lifecycleScope.launch {
             val novel = runCatching {
                 AppDatabase.getDatabase(ctx).novelDao().getAll()
-                    .firstOrNull { ShadowSync.bookId(it.name) == hit.id || it.name == hit.name || it.source == hit.name }
+                    .firstOrNull {
+                        it.name == hit.name || it.source == hit.name ||
+                            ShadowSync.localHashId(ctx, it) == hit.id
+                    }
             }.getOrNull()
             val file = novel?.filePath?.let { File(it) }
             val epub = file?.let { f ->
@@ -414,11 +427,13 @@ internal fun ReadActivity2.ensureShadowBookUploaded() {
         }
         val name = runCatching { viewModel.book.title() }.getOrNull() ?: return@launch
         val existing = ShadowSync.listPcBookKeys(ctx)
-        val id = ShadowSync.bookId(name)
+        val id = ShadowSync.syncIdForTitle(ctx, name)
         if (existing.contains(id)) return@launch
         val db = com.lagradost.quicknovel.db.AppDatabase.getDatabase(ctx)
         val novel = withContext(Dispatchers.IO) {
-            db.novelDao().getAll().firstOrNull { ShadowSync.bookId(it.name) == id || it.name == name }
+            db.novelDao().getAll().firstOrNull {
+                it.name == name || ShadowSync.localHashId(ctx, it) == id
+            }
         } ?: return@launch
         val path = novel.filePath ?: return@launch
         val file = java.io.File(path)

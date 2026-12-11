@@ -12,7 +12,7 @@ Domain vocabulary and boundaries for ShadowNovels. This is a stub; expand it whe
 ## Sync
 
 - **Progress record**: Per-book reading position payload synced between phone and PC (`sync/PROGRESS_FORMAT.md`).
-- **Book ID**: Normalized filename stem used as the stable cross-device book key.
+- **Book ID**: Content hash of the EPUB file (`b_` + first 16 hex of SHA-256), the stable cross-device book key. Legacy filename/title slugs resolve through the PC server's alias map.
 - **LAN sync**: Phone pushes/pulls progress to the PC companion over the local network; no cloud service.
 
 ## Boundaries

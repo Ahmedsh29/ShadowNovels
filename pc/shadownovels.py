@@ -41,17 +41,17 @@ from urllib.parse import parse_qs, unquote, urlsplit
 try:
     from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from syncstore import (
-        BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
-        list_fonts, list_progress_backups, load_bookmarks, load_highlights, load_named_backup, load_progress,
-        merge_bookmarks, merge_highlights,
+        BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
+        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
 except ImportError:  # running as pc.shadownovels from the repo root
     from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
     from pc.syncstore import (
-        BACKUP_DIR, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, PROGRESS_DIR, fonts_dir,
-        list_fonts, list_progress_backups, load_bookmarks, load_highlights, load_named_backup, load_progress,
-        merge_bookmarks, merge_highlights,
+        BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
+        canonical_id, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_named_backup, load_progress,
+        merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
         merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
     )
 
@@ -135,34 +135,86 @@ def _safe_relpath(name: str) -> str:
     return "/".join(parts)
 
 
-def _book_id(name: str) -> str:
-    # Stable id across devices: normalized filename.
+def _book_slug(name: str) -> str:
+    # Legacy slug derivation: normalized filename. Kept only to build the
+    # alias map for pre-hash records; canonical ids are content hashes.
     base = _safe_name(name)
     stem = re.sub(r"\.epub$", "", base, flags=re.I)
     return re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-") or "book"
+
+
+_hash_cache: dict[str, tuple[tuple[int, int], str]] = {}
+_aliases: dict[str, str] = {}
+
+
+def _hash_cache_clear() -> None:
+    _hash_cache.clear()
+
+
+def _book_hash_id(path: Path) -> str:
+    """Canonical Book ID: 'b_' + first 16 hex of SHA-256 over file bytes."""
+    st = path.stat()
+    key = (st.st_size, st.st_mtime_ns)
+    cached = _hash_cache.get(str(path))
+    if cached is not None and cached[0] == key:
+        return cached[1]
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    bid = "b_" + digest.hexdigest()[:16]
+    _hash_cache[str(path)] = (key, bid)
+    return bid
+
+
+def _canonical(bid: str) -> str:
+    return canonical_id(bid, _aliases)
+
+
+def _register_catalog_aliases(entries: list[tuple[str, str, str]]) -> None:
+    """entries: (filename slug, title slug or '', hash id) per catalog file.
+
+    A slug mapping to more than one hash id is ambiguous (legacy records
+    collided) and is dropped rather than misrouted.
+    """
+    by_slug: dict[str, set[str]] = {}
+    for file_slug, title_slug, bid in entries:
+        by_slug.setdefault(file_slug, set()).add(bid)
+        if title_slug:
+            by_slug.setdefault(title_slug, set()).add(bid)
+    for slug, bids in by_slug.items():
+        if len(bids) == 1:
+            _aliases[slug] = next(iter(bids))
+        else:
+            _aliases.pop(slug, None)
 
 
 
 def list_books(library: Path) -> list[dict]:
     library.mkdir(parents=True, exist_ok=True)
     books = []
+    alias_entries: list[tuple[str, str, str]] = []
     for p in sorted(library.rglob("*.epub")):
         rel_parts = p.relative_to(library).parts
         if any(part.startswith(".") for part in rel_parts[:-1]):
             continue
         st = p.stat()
         meta = book_meta(p)
+        bid = _book_hash_id(p)
+        title = meta.get("title") or ""
+        alias_entries.append((_book_slug(p.name), _book_slug(title) if title else "", bid))
         books.append(
             {
                 "name": p.relative_to(library).as_posix(),
-                "id": _book_id(p.name),
+                "id": bid,
                 "size": st.st_size,
                 "mtimeMs": int(st.st_mtime * 1000),
-                "title": meta.get("title") or None,
+                "title": title or None,
                 "author": meta.get("author") or None,
                 "hasCover": bool(meta.get("cover")),
             }
         )
+    _register_catalog_aliases(alias_entries)
     return books
 
 
@@ -297,7 +349,7 @@ class Handler(BaseHTTPRequestHandler):
                         if q in entry["chapter"].lower():
                             results.append({
                                 "name": p.relative_to(self.library).as_posix(),
-                                "id": _book_id(p.name),
+                                "id": _book_hash_id(p),
                                 "bookTitle": meta.get("title") or p.name,
                                 "chapter": entry["chapter"],
                                 "href": entry["href"],
@@ -447,6 +499,8 @@ class Handler(BaseHTTPRequestHandler):
             if not incoming_recs:
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": "highlights payload must carry records with ids"})
             for rec in incoming_recs.values():
+                if rec.get("bookId"):
+                    rec["bookId"] = _canonical(str(rec["bookId"]))
                 rec.setdefault("updatedAt", now_ms())
                 rec.setdefault("device", "pc")
             with _lock:
@@ -466,10 +520,14 @@ class Handler(BaseHTTPRequestHandler):
                 incoming_books = {}
                 for rec in records:
                     if isinstance(rec, dict):
-                        bid = str(rec.get("id") or _book_id(str(rec.get("name") or "book")))
+                        bid = _canonical(str(rec.get("id") or _book_slug(str(rec.get("name") or "book"))))
                         incoming_books[bid] = rec
             if not isinstance(incoming_books, dict):
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": "bookmarks payload must carry books or bookmarks"})
+            incoming_books = {
+                _canonical(str(k)): ({**v, "id": _canonical(str(k))} if isinstance(v, dict) else v)
+                for k, v in incoming_books.items()
+            }
             with _lock:
                 cur = load_bookmarks(self.library)
                 merged = merge_bookmarks(cur, incoming_books)
@@ -489,6 +547,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json(HTTPStatus.NOT_FOUND, {"error": "backup not found"})
                     # Republish as a fresh PC-authored record set so clients
                     # adopt it on next pull regardless of snapshot age/device.
+                    rekey_progress(merged, _aliases)
                     stamp = now_ms()
                     for rec in merged["books"].values():
                         rec["updatedAt"] = stamp
@@ -499,7 +558,8 @@ class Handler(BaseHTTPRequestHandler):
             books_in = incoming.get("books")
             if not isinstance(books_in, dict):
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": "restore payload must carry a books object"})
-            clean = {str(k): v for k, v in books_in.items() if isinstance(v, dict)}
+            clean = {_canonical(str(k)): {**v, "id": _canonical(str(k))}
+                     for k, v in books_in.items() if isinstance(v, dict)}
             stamp = now_ms()
             for rec in clean.values():
                 rec["updatedAt"] = stamp
@@ -520,11 +580,16 @@ class Handler(BaseHTTPRequestHandler):
             # Accept either a full progress payload or a single-book update.
             if "book" in incoming and isinstance(incoming["book"], dict):
                 rec = incoming["book"]
-                bid = str(rec.get("id") or _book_id(str(rec.get("name") or "book")))
+                bid = _canonical(str(rec.get("id") or _book_slug(str(rec.get("name") or "book"))))
                 rec.setdefault("id", bid)
                 rec.setdefault("updatedAt", now_ms())
                 rec.setdefault("device", "pc")
                 incoming = {"version": 1, "books": {bid: rec}}
+            elif isinstance(incoming.get("books"), dict):
+                incoming = {**incoming, "books": {
+                    _canonical(str(k)): ({**v, "id": _canonical(str(k))} if isinstance(v, dict) else v)
+                    for k, v in incoming["books"].items()
+                }}
             merged = merge_progress(cur, incoming)
             save_progress(self.library, merged)
         _sse_publish("progress", {"books": merged.get("books", {})})
@@ -545,18 +610,22 @@ class Handler(BaseHTTPRequestHandler):
         p = (self.library / name).resolve()
         if not str(p).startswith(str(self.library.resolve()) + os.sep) or not p.exists():
             return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
-        bid = _book_id(name)
+        bid = _book_hash_id(p)
+        _hash_cache.pop(str(p), None)
+        dead_keys = {bid} | {k for k, v in _aliases.items() if v == bid}
         merged_prog = None
         with _lock:
             p.unlink()
             prog = load_progress(self.library)
-            if bid in prog.get("books", {}):
-                del prog["books"][bid]
+            if dead_keys & prog.get("books", {}).keys():
+                for k in dead_keys:
+                    prog["books"].pop(k, None)
                 save_progress(self.library, prog)
                 merged_prog = prog
             bm = load_bookmarks(self.library)
-            if bid in bm.get("books", {}):
-                del bm["books"][bid]
+            if dead_keys & bm.get("books", {}).keys():
+                for k in dead_keys:
+                    bm["books"].pop(k, None)
                 save_bookmarks(self.library, bm)
         invalidate_epub_cache(p)
         _sse_publish("books", {"name": name, "deleted": True})
@@ -572,6 +641,43 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 
+def _migrate_store(library: Path) -> None:
+    """One-time rekey of slug-keyed records to content-hash ids (spec #33).
+
+    Builds the alias map from the catalog (filename + title slugs), snapshots
+    sidecars before rewriting, merges duplicates per syncstore rules, and
+    persists the alias map. Unmatched legacy keys are kept as-is.
+    """
+    persisted = load_aliases(library)
+    _aliases.update(persisted)
+    list_books(library)  # registers catalog slug aliases
+    prog = load_progress(library)
+    bm = load_bookmarks(library)
+    hl = load_highlights(library)
+    changed = (
+        rekey_progress(prog, _aliases)
+        | rekey_bookmarks(bm, _aliases)
+        | rekey_highlights(hl, _aliases)
+    )
+    if changed:
+        # save_progress snapshots progress.json itself; snapshot the others.
+        backups = library / PROGRESS_DIR / BACKUP_DIR
+        backups.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime())
+        for fname, data, saver in (
+            (BOOKMARKS_FILE, bm, save_bookmarks),
+            (HIGHLIGHTS_FILE, hl, save_highlights),
+        ):
+            src = library / PROGRESS_DIR / fname
+            if src.exists():
+                (backups / f"migration-{stamp}-{fname}").write_bytes(src.read_bytes())
+            saver(library, data)
+        save_progress(library, prog)
+        print(f"Migrated legacy book ids to content-hash ids ({len(_aliases)} aliases).")
+    if _aliases != persisted:
+        save_aliases(library, _aliases)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="ShadowNovels PC companion reader")
     ap.add_argument("--library", default=str(LIB_DEFAULT), help="Folder with .epub files")
@@ -581,6 +687,7 @@ def main(argv: list[str] | None = None) -> int:
     library = Path(args.library).expanduser().resolve()
     library.mkdir(parents=True, exist_ok=True)
     Handler.library = library
+    _migrate_store(library)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"ShadowNovels PC reader: http://{args.host}:{args.port}")
     print(f"Library: {library}")

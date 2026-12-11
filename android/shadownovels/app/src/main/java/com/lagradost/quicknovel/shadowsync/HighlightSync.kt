@@ -117,6 +117,28 @@ object HighlightSync {
             .filter { it.bookId == bookId && !it.deleted && it.text.isNotBlank() }
             .sortedBy { it.createdAt }
 
+    /** Rewrite record bookIds through a legacy-slug -> hash-id alias map. */
+    fun rekey(recs: Map<String, HighlightRec>, aliases: Map<String, String>): Map<String, HighlightRec> {
+        var changed = false
+        val out = LinkedHashMap<String, HighlightRec>()
+        for ((id, rec) in recs) {
+            val canon = aliases[rec.bookId]
+            if (canon != null && canon != rec.bookId) {
+                changed = true
+                out[id] = rec.copy(bookId = canon)
+            } else {
+                out[id] = rec
+            }
+        }
+        return if (changed) out else recs
+    }
+
+    fun rekey(context: Context, aliases: Map<String, String>) {
+        val current = loadLocal(context)
+        val next = rekey(current, aliases)
+        if (next !== current) persist(context, next)
+    }
+
     fun recsForChapter(
         context: Context,
         bookId: String,
@@ -221,8 +243,16 @@ object HighlightSync {
         chapterIndex: Int,
         chapterHref: String?,
         text: CharSequence,
+        bookName: String? = null,
     ): CharSequence {
-        val recs = recsForChapter(context, bookId, chapterIndex, chapterHref)
+        // bookName match covers the window before the canonical id for this
+        // title has been computed this session (binding is synchronous).
+        val recs = loadLocal(context).values
+            .filter {
+                (it.bookId == bookId || (bookName != null && it.name == bookName)) &&
+                    !it.deleted && it.text.isNotBlank()
+            }
+            .filter { matchesChapter(it.chapterIndex, it.chapterHref, chapterIndex, chapterHref) }
         if (recs.isEmpty()) return text
         val spannable = SpannableString(text)
         val plain = text.toString()
@@ -283,6 +313,10 @@ object HighlightSync {
         val base = ShadowSync.pcUrl(context)
         if (!ShadowSync.isEnabled(context) || base.isBlank()) return@withContext false
         runCatching {
+            val novels = runCatching {
+                com.lagradost.quicknovel.db.AppDatabase.getDatabase(context).novelDao().getAll()
+            }.getOrDefault(emptyList())
+            ShadowSync.ensureHashMigration(context, novels)
             val remote = fetchRemote(base)
             val merged = merge(loadLocal(context), remote)
             val changed = merged.values.filter { remote[it.id]?.updatedAt != it.updatedAt }

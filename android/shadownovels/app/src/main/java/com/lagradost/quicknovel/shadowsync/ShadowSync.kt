@@ -51,6 +51,9 @@ object ShadowSync {
     const val PREF_LAST_WORKER_SIG = "shadow_last_worker_sig"
     const val PREF_BOOKMARKS_SNAPSHOT = "shadow_bookmarks_snapshot"
     const val PREF_BOOKMARKS_APPLIED = "shadow_bookmarks_applied"
+    const val PREF_HASH_IDS = "shadow_book_hash_ids_v1"
+    const val PREF_SERVER_IDS = "shadow_pc_book_ids_v1"
+    const val PREF_HASH_MIGRATION = "shadow_hash_migration_v1"
 
     data class Progress(
         val id: String,
@@ -101,23 +104,219 @@ object ShadowSync {
         return stem.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "book" }
     }
 
+    /** Canonical content-hash Book ID (spec #33): "b_" + 16 hex of SHA-256. */
+    fun hashIdForBytes(bytes: ByteArray): String =
+        "b_" + java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }.take(16)
+
+    fun hashIdFromFullHex(fullHex: String?): String? =
+        if (fullHex != null && fullHex.matches(Regex("[0-9a-fA-F]{64}"))) {
+            "b_" + fullHex.lowercase(Locale.ROOT).take(16)
+        } else {
+            null
+        }
+
+    /** EPUB file for a novel filePath (file or folder path), or null. */
+    fun epubFileForPath(path: String?): java.io.File? {
+        if (path.isNullOrBlank()) return null
+        val file = java.io.File(path)
+        return when {
+            file.isFile && file.name.endsWith(".epub", true) -> file
+            file.isDirectory -> file.walkTopDown().firstOrNull {
+                it.isFile && it.name.endsWith(".epub", true)
+            }
+            else -> null
+        }
+    }
+
+    private val syncIdCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Last computed sync id for a title (sync-thread writes, UI-thread reads). */
+    fun cachedSyncIdForTitle(title: String): String? = syncIdCache[title]
+
+    private fun rememberSyncId(title: String, id: String): String {
+        syncIdCache[title] = id
+        return id
+    }
+
     /**
-     * Canonical sync id for a book opened by title. PC progress records are
-     * keyed by EPUB filename, while phone books are usually known by title;
-     * books downloaded from the PC carry the PC filename in `source`, and
-     * that filename id wins so push/pull meet the PC's record.
+     * Content-hash id for a local EPUB file, cached in prefs keyed by path
+     * with (size, mtime) validation so steady-state sync never re-hashes.
+     * Returns null when the file is missing/unreadable. IO only.
+     */
+    fun hashIdForFile(context: Context, file: java.io.File): String? {
+        if (!file.isFile) return null
+        val key = file.absolutePath
+        val cache = runCatching { JSONObject(prefs(context).getString(PREF_HASH_IDS, "{}") ?: "{}") }
+            .getOrDefault(JSONObject())
+        val hit = cache.optJSONObject(key)
+        val size = file.length()
+        val mtime = file.lastModified()
+        if (hit != null && hit.optLong("s") == size && hit.optLong("m") == mtime) {
+            hit.optString("id").takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val id = runCatching { "b_" + sha256File(file).take(16) }.getOrNull() ?: return null
+        cache.put(key, JSONObject().put("id", id).put("s", size).put("m", mtime))
+        prefs(context).edit().putString(PREF_HASH_IDS, cache.toString()).apply()
+        return id
+    }
+
+    /** Hash id from the novel's stored SHA-256, else from its local file. IO only. */
+    fun localHashId(context: Context, novel: com.lagradost.quicknovel.db.NovelEntity): String? =
+        hashIdFromFullHex(novel.hash)
+            ?: epubFileForPath(novel.filePath)?.let { hashIdForFile(context, it) }
+
+    private fun cachedServerIdMap(context: Context): Map<String, String> {
+        val obj = runCatching { JSONObject(prefs(context).getString(PREF_SERVER_IDS, "{}") ?: "{}") }
+            .getOrDefault(JSONObject())
+        val out = mutableMapOf<String, String>()
+        for (k in obj.keys()) out[k] = obj.optString(k)
+        return out
+    }
+
+    /**
+     * PC catalog id lookup keys (relative name, basename, title) -> hash id.
+     * Refreshed from GET /api/books when reachable; falls back to the cache.
+     * IO only.
+     */
+    suspend fun serverBookIdMap(context: Context): Map<String, String> {
+        val base = pcUrl(context)
+        if (isEnabled(context) && base.isNotBlank()) {
+            runCatching {
+                val text = httpGetText("$base/api/books", readTimeout = 15000)
+                    ?: return@runCatching
+                val arr = JSONObject(text).optJSONArray("books") ?: return@runCatching
+                val map = mutableMapOf<String, String>()
+                for (i in 0 until arr.length()) {
+                    val b = arr.optJSONObject(i) ?: continue
+                    val id = b.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val name = b.optString("name").takeIf { it.isNotBlank() } ?: continue
+                    map[name] = id
+                    map[name.substringAfterLast('/')] = id
+                    b.optString("title").takeIf { it.isNotBlank() }?.let { map[it] = id }
+                }
+                if (map.isNotEmpty()) {
+                    prefs(context).edit()
+                        .putString(PREF_SERVER_IDS, JSONObject(map).toString()).apply()
+                    return map
+                }
+            }
+        }
+        return cachedServerIdMap(context)
+    }
+
+    /** Canonical sync id for one novel: stored/file hash, else PC catalog, else legacy slug. */
+    suspend fun syncIdForNovel(
+        context: Context,
+        novel: com.lagradost.quicknovel.db.NovelEntity,
+    ): String {
+        localHashId(context, novel)?.let { return rememberSyncId(novel.name, it) }
+        val server = serverBookIdMap(context)
+        val src = novel.source
+        val byName = server[novel.name]
+            ?: server[novel.filePath?.let { java.io.File(it).name } ?: ""]
+            ?: if (src.endsWith(".epub", true) && !src.contains("://") && !src.startsWith("/")) {
+                server[src] ?: server[src.substringAfterLast('/')]
+            } else {
+                null
+            }
+        if (byName != null) return rememberSyncId(novel.name, byName)
+        val fromNameParam = Regex("[?&]name=([^&]+)").find(src)?.groupValues?.getOrNull(1)
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+        if (fromNameParam != null) {
+            (server[fromNameParam] ?: server[fromNameParam.substringAfterLast('/')])
+                ?.let { return rememberSyncId(novel.name, it) }
+        }
+        // Last resort for books with no local file and no PC catalog entry:
+        // slug identity keeps them syncing (the server alias-resolves it when
+        // a catalog file later matches) instead of silently not syncing.
+        return rememberSyncId(novel.name, bookId(novel.name))
+    }
+
+    /**
+     * Canonical sync id for a book opened by title (spec #33): the novel's
+     * content-hash id when it has a stored/local file hash, else the PC
+     * catalog id for its source/title, else the legacy slug (removed once
+     * every synced book carries a hash id).
      */
     suspend fun syncIdForTitle(context: Context, title: String): String = withContext(Dispatchers.IO) {
         val byTitle = bookId(title)
-        val novel = runCatching {
+        val novels = runCatching {
             com.lagradost.quicknovel.db.AppDatabase.getDatabase(context).novelDao().getAll()
-                .firstOrNull { it.name == title || bookId(it.name) == byTitle }
-        }.getOrNull() ?: return@withContext byTitle
-        val src = novel.source
-        if (src.endsWith(".epub", true) && !src.contains("://") && !src.startsWith("/")) {
-            bookId(src.substringAfterLast('/'))
+        }.getOrNull()
+        if (novels != null) ensureHashMigration(context, novels)
+        val novel = novels?.firstOrNull { it.name == title || bookId(it.name) == byTitle }
+        if (novel != null) {
+            syncIdForNovel(context, novel)
         } else {
-            byTitle
+            val server = serverBookIdMap(context)
+            (server[title] ?: server[byTitle])?.let { rememberSyncId(title, it) } ?: byTitle
+        }
+    }
+
+    private val migrationLock = Any()
+
+    /**
+     * One-time rekey of phone-side stores keyed by legacy slug ids (bookmark
+     * snapshot/applied prefs, highlights) to content-hash ids. Idempotent:
+     * guarded by PREF_HASH_MIGRATION after the first successful pass.
+     */
+    internal suspend fun ensureHashMigration(
+        context: Context,
+        novels: List<com.lagradost.quicknovel.db.NovelEntity>,
+    ) {
+        if (prefs(context).getInt(PREF_HASH_MIGRATION, 0) >= 1) return
+        synchronized(migrationLock) {
+            if (prefs(context).getInt(PREF_HASH_MIGRATION, 0) >= 1) return
+            runCatching {
+                val aliases = mutableMapOf<String, String>()
+                val ambiguous = mutableSetOf<String>()
+                for (novel in novels) {
+                    val hashId = localHashId(context, novel) ?: continue
+                    for (slug in listOf(novel.name, novel.filePath?.let { java.io.File(it).name } ?: "")) {
+                        if (slug.isBlank()) continue
+                        val key = bookId(slug)
+                        val prev = aliases[key]
+                        if (prev != null && prev != hashId) ambiguous += key else aliases[key] = hashId
+                    }
+                }
+                aliases.keys.removeAll(ambiguous)
+                if (aliases.isNotEmpty()) {
+                    rekeyBookmarkPrefs(context, aliases)
+                    HighlightSync.rekey(context, aliases)
+                }
+                prefs(context).edit().putInt(PREF_HASH_MIGRATION, 1).apply()
+            }.onFailure { Log.w(TAG, "hash id migration failed", it) }
+        }
+    }
+
+    private fun rekeyBookmarkPrefs(context: Context, aliases: Map<String, String>) {
+        val p = prefs(context)
+        // Snapshot: {bid: {"t": type, "n": name}} — on collision prefer a
+        // non-zero bookmark type.
+        runCatching {
+            val snap = JSONObject(p.getString(PREF_BOOKMARKS_SNAPSHOT, "{}") ?: "{}")
+            val out = JSONObject()
+            for (bid in snap.keys()) {
+                val rec = snap.optJSONObject(bid) ?: continue
+                val canon = aliases[bid] ?: bid
+                val prev = out.optJSONObject(canon)
+                if (prev == null || (prev.optInt("t") == 0 && rec.optInt("t") != 0)) {
+                    out.put(canon, rec)
+                }
+            }
+            p.edit().putString(PREF_BOOKMARKS_SNAPSHOT, out.toString()).apply()
+        }
+        // Applied: {bid: updatedAt} — on collision keep the max timestamp.
+        runCatching {
+            val applied = JSONObject(p.getString(PREF_BOOKMARKS_APPLIED, "{}") ?: "{}")
+            val out = JSONObject()
+            for (bid in applied.keys()) {
+                val canon = aliases[bid] ?: bid
+                val ts = applied.optLong(bid, 0L)
+                if (ts > out.optLong(canon, 0L)) out.put(canon, ts)
+            }
+            p.edit().putString(PREF_BOOKMARKS_APPLIED, out.toString()).apply()
         }
     }
 
@@ -206,11 +405,14 @@ object ShadowSync {
             val novels = dao.getAll()
             val p = prefs(context)
 
+            ensureHashMigration(context, novels)
+            val idsByNovel = novels.associate { it.id to syncIdForNovel(context, it) }
+
             // Push local changes (including removals) since last snapshot.
             val snapshot = runCatching { JSONObject(p.getString(PREF_BOOKMARKS_SNAPSHOT, "{}") ?: "{}") }
                 .getOrDefault(JSONObject())
             val current = novels.filter { it.bookmarkType != null && it.bookmarkType != 0 }
-                .associateBy { bookId(it.name) }
+                .associateBy { idsByNovel[it.id] ?: bookId(it.name) }
             val now = System.currentTimeMillis()
             val changed = org.json.JSONArray()
             for ((bid, novel) in current) {
@@ -245,7 +447,9 @@ object ShadowSync {
             for (bid in books.keys()) {
                 val rec = bookmarkFromJson(books.getJSONObject(bid)) ?: continue
                 if (rec.updatedAt <= applied.optLong(bid, 0L)) continue
-                val novel = novels.firstOrNull { bookId(it.name) == rec.id || it.name == rec.name }
+                val novel = novels.firstOrNull {
+                    idsByNovel[it.id] == rec.id || it.name == rec.name
+                }
                 if (novel != null) {
                     dao.updateBookmarkType(novel.id, rec.bookmarkType.takeIf { it != 0 })
                 }
@@ -276,7 +480,8 @@ object ShadowSync {
                     file.isDirectory -> file.walkTopDown().firstOrNull { it.isFile && it.name.endsWith(".epub", true) }
                     else -> null
                 } ?: continue
-                if (existing.contains(bookId(n.name)) || existing.contains(bookId(epub.name))) continue
+                val hashId = hashIdFromFullHex(n.hash) ?: hashIdForFile(context, epub)
+                if (hashId != null && existing.contains(hashId)) continue
                 if (uploadBook(context, epub, n.name + ".epub")) uploaded++
             }
             uploaded
@@ -295,6 +500,7 @@ object ShadowSync {
             // series folder into a separate phone book. Those inserts are
             // recognisable by the synopsis marker + folder source path;
             // real imports/downloads never have both.
+            ensureHashMigration(context, dao.getAll())
             var removed = 0
             for (n in dao.getAll()) {
                 val isBuggyFolderCopy = n.synopsis?.startsWith("Synced from ShadowNovels PC.") == true &&
@@ -310,8 +516,9 @@ object ShadowSync {
             if (removed > 0) recordSync(context, true, "Removed $removed duplicate volume book(s)")
             val localIds = mutableSetOf<String>()
             for (n in dao.getAll()) {
-                localIds += bookId(n.name)
-                n.filePath?.let { localIds += bookId(java.io.File(it).name) }
+                (hashIdFromFullHex(n.hash)
+                    ?: epubFileForPath(n.filePath)?.let { hashIdForFile(context, it) })
+                    ?.let { localIds += it }
             }
             val text = httpGetText("$base/api/books", readTimeout = 15000)
                 ?: throw IllegalStateException("book list pull failed")
@@ -356,8 +563,9 @@ object ShadowSync {
             if (removedVolumes > 0) recordSync(context, true, "Removed $removedVolumes duplicate volume book(s)")
             localIds.clear()
             for (n in dao.getAll()) {
-                localIds += bookId(n.name)
-                n.filePath?.let { localIds += bookId(java.io.File(it).name) }
+                (hashIdFromFullHex(n.hash)
+                    ?: epubFileForPath(n.filePath)?.let { hashIdForFile(context, it) })
+                    ?.let { localIds += it }
             }
             var downloaded = 0
             for (i in 0 until arr.length()) {
@@ -370,7 +578,6 @@ object ShadowSync {
                 // itself is the root-level EPUB, synced on its own.
                 if (pcName.contains('/')) { localIds += pcId; continue }
                 if (pcId in localIds) continue
-                if (pcTitle != null && bookId(pcTitle) in localIds) continue
                 val title = pcTitle
                     ?: pcName.substringAfterLast('/').replace(Regex("\\.epub$", RegexOption.IGNORE_CASE), "")
                 val author = pc.optString("author").takeIf { it.isNotBlank() } ?: "Unknown Author"
@@ -418,7 +625,6 @@ object ShadowSync {
                     )
                 )
                 localIds += pcId
-                localIds += bookId(title)
                 downloaded++
             }
             if (downloaded > 0) recordSync(context, true, "Downloaded $downloaded book(s) from PC")
@@ -678,10 +884,9 @@ object ShadowSync {
     }
 
     /**
-     * Upload-dedupe keys for PC books: file ids plus title ids. Phone book
-     * names are titles, PC file names are often different (e.g.
-     * pes-bems-eli5-guide.epub vs its title), so matching ids alone
-     * re-uploads the same book under the title filename.
+     * Upload-dedupe keys for PC books: canonical content-hash ids only.
+     * Phone books resolve to the same hash from their local file, so no
+     * title/filename matching is needed (spec #33).
      */
     suspend fun listPcBookKeys(context: Context): Set<String> = withContext(Dispatchers.IO) {
         val base = pcUrl(context)
@@ -693,7 +898,6 @@ object ShadowSync {
             for (i in 0 until arr.length()) {
                 val b = arr.optJSONObject(i) ?: continue
                 b.optString("id").takeIf { it.isNotBlank() }?.let { keys += it }
-                b.optString("title").takeIf { it.isNotBlank() }?.let { keys += bookId(it) }
             }
             keys
         }.onFailure { Log.w(TAG, "list book keys failed", it) }.getOrDefault(emptySet())
