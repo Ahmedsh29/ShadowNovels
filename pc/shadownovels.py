@@ -205,6 +205,10 @@ def list_books(library: Path) -> list[dict]:
     alias_entries: list[tuple[str, str, str]] = []
     for p in sorted(library.rglob("*.epub")):
         rel_parts = p.relative_to(library).parts
+        # Series subfolders are sections, not books (same model as the phone
+        # sync): volume files inside them don't appear as separate books.
+        if len(rel_parts) > 1:
+            continue
         if any(part.startswith(".") for part in rel_parts[:-1]):
             continue
         st = p.stat()
@@ -520,6 +524,8 @@ class Handler(BaseHTTPRequestHandler):
             results: list[dict] = []
             with _lock:
                 for p in sorted(self.library.rglob("*.epub")):
+                    if len(p.relative_to(self.library).parts) > 1:
+                        continue  # series volumes are sections, not books
                     if any(part.startswith(".") for part in p.relative_to(self.library).parts[:-1]):
                         continue
                     meta = book_meta(p)
