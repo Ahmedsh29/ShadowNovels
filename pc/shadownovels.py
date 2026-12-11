@@ -255,6 +255,103 @@ def _extract_bearer(header: str | None) -> str | None:
     return None
 
 
+# --- OPDS catalog (spec #50 / backlog #16) ---
+
+def _opds_iso(ms: int) -> str:
+    import datetime
+
+    return datetime.datetime.fromtimestamp(
+        max(0, ms) / 1000, tz=datetime.timezone.utc
+    ).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _opds_search(books: list[dict], q: str) -> list[dict]:
+    needle = (q or "").strip().lower()
+    if not needle:
+        return list(books)
+    out = []
+    for b in books:
+        hay = " ".join(
+            str(b.get(k) or "") for k in ("name", "title", "author")
+        ).lower()
+        if needle in hay:
+            out.append(b)
+    return out
+
+
+def _opds_feed_xml(base: str, token_qs: str, books: list[dict], feed_title: str) -> bytes:
+    import xml.etree.ElementTree as ET
+    from urllib.parse import quote
+
+    atom = "http://www.w3.org/2005/Atom"
+    opds = "http://opds-spec.org/2010/catalog"
+    ET.register_namespace("", atom)
+    ET.register_namespace("opds", opds)
+    ET.register_namespace("dcterms", "http://purl.org/dc/terms/")
+    feed = ET.Element(f"{{{atom}}}feed")
+    ET.SubElement(feed, f"{{{atom}}}title").text = feed_title
+    ET.SubElement(feed, f"{{{atom}}}id").text = f"urn:shadownovels:{feed_title}"
+    ET.SubElement(feed, f"{{{atom}}}updated").text = _opds_iso(now_ms())
+    rl = ET.SubElement(feed, f"{{{atom}}}link")
+    rl.set("rel", "self")
+    rl.set("type", "application/atom+xml;profile=opds-catalog")
+    rl.set("href", f"{base}/opds/books{token_qs}")
+    sl = ET.SubElement(feed, f"{{{atom}}}link")
+    sl.set("rel", "search")
+    sl.set("type", "application/atom+xml;profile=opds-catalog")
+    sl.set("href", f"{base}/opds/search?q={{searchTerms}}{token_qs.replace('?', '&', 1) if token_qs else ''}")
+    for b in books:
+        e = ET.SubElement(feed, f"{{{atom}}}entry")
+        ET.SubElement(e, f"{{{atom}}}id").text = f"urn:shadownovels:{b.get('id', '')}"
+        ET.SubElement(e, f"{{{atom}}}title").text = (
+            b.get("title") or Path(str(b.get("name", ""))).stem or "Untitled"
+        )
+        author = b.get("author")
+        if author:
+            a = ET.SubElement(e, f"{{{atom}}}author")
+            ET.SubElement(a, f"{{{atom}}}name").text = str(author)
+        when = _opds_iso(int(b.get("mtimeMs") or 0))
+        ET.SubElement(e, f"{{{atom}}}published").text = when
+        ET.SubElement(e, f"{{{atom}}}updated").text = when
+        name_q = quote(str(b.get("name", "")), safe="")
+        dl = ET.SubElement(e, f"{{{atom}}}link")
+        dl.set("rel", "http://opds-spec.org/acquisition")
+        dl.set("type", "application/epub+zip")
+        dl.set("href", f"{base}/api/book?name={name_q}{token_qs}")
+        if b.get("hasCover"):
+            th = ET.SubElement(e, f"{{{atom}}}link")
+            th.set("rel", "http://opds-spec.org/image/thumbnail")
+            th.set("type", "image/png")
+            th.set("href", f"{base}/api/cover?name={name_q}{token_qs}")
+            im = ET.SubElement(e, f"{{{atom}}}link")
+            im.set("rel", "http://opds-spec.org/image")
+            im.set("type", "image/png")
+            im.set("href", f"{base}/api/cover?name={name_q}{token_qs}")
+    return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
+
+
+def _opds_root_xml(base: str, token_qs: str) -> bytes:
+    import xml.etree.ElementTree as ET
+
+    atom = "http://www.w3.org/2005/Atom"
+    ET.register_namespace("", atom)
+    ET.register_namespace("opds", "http://opds-spec.org/2010/catalog")
+    feed = ET.Element(f"{{{atom}}}feed")
+    ET.SubElement(feed, f"{{{atom}}}title").text = "ShadowNovels"
+    ET.SubElement(feed, f"{{{atom}}}id").text = "urn:shadownovels:root"
+    ET.SubElement(feed, f"{{{atom}}}updated").text = _opds_iso(now_ms())
+    for rel, href, title in (
+        ("start", f"{base}/opds/books{token_qs}", "All books"),
+        ("search", f"{base}/opds/search?q={{searchTerms}}{token_qs.replace('?', '&', 1) if token_qs else ''}", "Search"),
+    ):
+        link = ET.SubElement(feed, f"{{{atom}}}link")
+        link.set("rel", rel)
+        link.set("type", "application/atom+xml;profile=opds-catalog")
+        link.set("href", href)
+        link.set("title", title)
+    return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     library: Path = LIB_DEFAULT
     token: str = ""
@@ -335,6 +432,23 @@ class Handler(BaseHTTPRequestHandler):
             if self._is_loopback() and self.token:
                 resp["token"] = self.token
             return self._json(HTTPStatus.OK, resp)
+        if path == "/opds" or path.startswith("/opds/"):
+            if not self._authorized(qs, allow_query=True):
+                return self._json(HTTPStatus.UNAUTHORIZED, {"error": "unauthorized"})
+            host = self.headers.get("Host") or _candidate_urls(self.server.server_address[1])[0]
+            base = f"http://{host}"
+            token_qs = "" if self._is_loopback() else f"?token={self.token}"
+            if path in ("/opds", "/opds/"):
+                body = _opds_root_xml(base, token_qs)
+            elif path == "/opds/search":
+                found = _opds_search(list_books(self.library), (qs.get("q") or [""])[0])
+                body = _opds_feed_xml(base, token_qs, found, "ShadowNovels search")
+            else:
+                body = _opds_feed_xml(base, token_qs, list_books(self.library), "ShadowNovels")
+            return self._send(
+                HTTPStatus.OK, body,
+                "application/atom+xml;profile=opds-catalog; charset=utf-8",
+            )
         if path == "/api/events":
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
