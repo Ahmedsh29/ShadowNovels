@@ -598,6 +598,18 @@ class Handler(BaseHTTPRequestHandler):
             data = p.read_bytes()
             ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
             return self._send(HTTPStatus.OK, data, ctype)
+        if path in ("/sw.js", "/manifest.webmanifest") or path.startswith("/icons/"):
+            rel = path.lstrip("/")
+            if ".." in rel.split("/") or "\\" in rel:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad asset"})
+            p = (WEB_DIST_DIR / rel).resolve()
+            if not str(p).startswith(str(WEB_DIST_DIR.resolve()) + os.sep) or not p.is_file():
+                return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+            ctype = {
+                "sw.js": "application/javascript; charset=utf-8",
+                "manifest.webmanifest": "application/manifest+json",
+            }.get(Path(rel).name) or mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+            return self._send(HTTPStatus.OK, p.read_bytes(), ctype)
         return self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
