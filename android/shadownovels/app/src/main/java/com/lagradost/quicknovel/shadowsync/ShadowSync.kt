@@ -39,6 +39,7 @@ import java.util.Locale
 object ShadowSync {
     private const val TAG = "ShadowSync"
     const val PREF_PC_URL = "shadow_pc_sync_url"
+    const val PREF_PC_TOKEN = "shadow_pc_sync_token"
     const val PREF_ENABLED = "shadow_sync_enabled"
     const val PREF_LAST_SYNC_AT = "shadow_last_sync_at"
     const val PREF_LAST_SYNC_OK = "shadow_last_sync_ok"
@@ -98,6 +99,24 @@ object ShadowSync {
 
     fun pcUrl(context: Context): String =
         prefs(context).getString(PREF_PC_URL, "")?.trim()?.trimEnd('/') ?: ""
+
+    fun pcToken(context: Context): String =
+        prefs(context).getString(PREF_PC_TOKEN, "")?.trim().orEmpty()
+
+    /** `Authorization` header value for a token, or null when unset (spec #39). */
+    fun authHeaderValue(token: String): String? =
+        token.trim().takeIf { it.isNotBlank() }?.let { "Bearer $it" }
+
+    internal fun applyAuth(conn: HttpURLConnection, context: Context?) {
+        if (context == null) return
+        authHeaderValue(pcToken(context))?.let { conn.setRequestProperty("Authorization", it) }
+    }
+
+    /** Token query param from a `shadownovels://connect?url=…&token=…` link/QR payload. */
+    fun tokenFromConnectLink(raw: String): String? =
+        Regex("[?&]token=([^&]+)").find(raw)?.groupValues?.getOrNull(1)
+            ?.let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+            ?.trim()?.takeIf { it.isNotEmpty() }
 
     fun bookId(name: String): String {
         val stem = name.replace(Regex("\\.epub$", RegexOption.IGNORE_CASE), "")
@@ -183,7 +202,7 @@ object ShadowSync {
         val base = pcUrl(context)
         if (isEnabled(context) && base.isNotBlank()) {
             runCatching {
-                val text = httpGetText("$base/api/books", readTimeout = 15000)
+                val text = httpGetText("$base/api/books", readTimeout = 15000, context = context)
                     ?: return@runCatching
                 val arr = JSONObject(text).optJSONArray("books") ?: return@runCatching
                 val map = mutableMapOf<String, String>()
@@ -348,24 +367,26 @@ object ShadowSync {
         runCatching { ContinueReadingWidget.updateAll(context) }
     }
 
-    internal fun httpGetText(url: String, readTimeout: Int = 4000): String? = runCatching {
+    internal fun httpGetText(url: String, readTimeout: Int = 4000, context: Context? = null): String? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 3000
             this.readTimeout = readTimeout
+            applyAuth(this, context)
         }
         val text = conn.inputStream.bufferedReader().readText()
         conn.disconnect()
         text
     }.getOrNull()
 
-    internal fun httpPostJson(url: String, body: JSONObject): Boolean = runCatching {
+    internal fun httpPostJson(url: String, body: JSONObject, context: Context? = null): Boolean = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 3000
             readTimeout = 5000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
+            applyAuth(this, context)
         }
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
         val ok = conn.responseCode in 200..299
@@ -428,7 +449,7 @@ object ShadowSync {
                 }
             }
             if (changed.length() > 0) {
-                if (!httpPostJson("$base/api/bookmarks", JSONObject().put("bookmarks", changed))) {
+                if (!httpPostJson("$base/api/bookmarks", JSONObject().put("bookmarks", changed), context)) {
                     throw IllegalStateException("bookmark push failed")
                 }
                 val snap = JSONObject()
@@ -439,7 +460,7 @@ object ShadowSync {
             }
 
             // Pull and apply newer remote records.
-            val text = httpGetText("$base/api/bookmarks") ?: throw IllegalStateException("bookmark pull failed")
+            val text = httpGetText("$base/api/bookmarks", context = context) ?: throw IllegalStateException("bookmark pull failed")
             val books = JSONObject(text).optJSONObject("books") ?: JSONObject()
             val applied = runCatching { JSONObject(p.getString(PREF_BOOKMARKS_APPLIED, "{}") ?: "{}") }
                 .getOrDefault(JSONObject())
@@ -520,7 +541,7 @@ object ShadowSync {
                     ?: epubFileForPath(n.filePath)?.let { hashIdForFile(context, it) })
                     ?.let { localIds += it }
             }
-            val text = httpGetText("$base/api/books", readTimeout = 15000)
+            val text = httpGetText("$base/api/books", readTimeout = 15000, context = context)
                 ?: throw IllegalStateException("book list pull failed")
             val arr = JSONObject(text).optJSONArray("books") ?: return@withContext 0
             // Second cleanup pass, matched against the PC list itself: any
@@ -584,7 +605,7 @@ object ShadowSync {
                 val entityId = "${com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE}${author}${title}".hashCode()
                 if (dao.getById(entityId) != null) { localIds += pcId; continue }
                 val tmp = java.io.File(importDir, "$pcId.download.tmp")
-                val bytes = downloadBookBytes(base, pcName, tmp) ?: continue
+                val bytes = downloadBookBytes(base, pcName, tmp, context) ?: continue
                 val hash = sha256File(tmp)
                 if (dao.getByHash(hash) != null) { tmp.delete(); localIds += pcId; continue }
                 val dest = java.io.File(importDir, "$hash.epub")
@@ -595,7 +616,7 @@ object ShadowSync {
                         val coverFileName = com.lagradost.quicknovel.BookDownloader2Helper.getFilenameIMG(
                             com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE, author, title)
                         val coverBytes = httpGetBytes(
-                            "$base/api/cover?name=" + java.net.URLEncoder.encode(pcName, "UTF-8"))
+                            "$base/api/cover?name=" + java.net.URLEncoder.encode(pcName, "UTF-8"), context)
                         if (coverBytes != null) {
                             java.io.File(context.filesDir.toString() + coverFileName).apply {
                                 parentFile?.mkdirs()
@@ -632,12 +653,13 @@ object ShadowSync {
         }.onFailure { Log.w(TAG, "downloadMissingBooks failed", it) }.getOrDefault(0)
     }
 
-    private fun downloadBookBytes(base: String, pcName: String, dest: java.io.File): Long? = runCatching {
+    private fun downloadBookBytes(base: String, pcName: String, dest: java.io.File, context: Context): Long? = runCatching {
         val url = "$base/api/book?name=" + java.net.URLEncoder.encode(pcName, "UTF-8")
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5000
             readTimeout = 120000
+            applyAuth(this, context)
         }
         if (conn.responseCode !in 200..299) { conn.disconnect(); return@runCatching null }
         var total = 0L
@@ -656,11 +678,12 @@ object ShadowSync {
         if (total <= 0L) null else total
     }.getOrNull().also { if (it == null) dest.delete() }
 
-    private fun httpGetBytes(url: String): ByteArray? = runCatching {
+    private fun httpGetBytes(url: String, context: Context): ByteArray? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5000
             readTimeout = 30000
+            applyAuth(this, context)
         }
         if (conn.responseCode !in 200..299) { conn.disconnect(); return@runCatching null }
         val bytes = conn.inputStream.use { it.readBytes() }
@@ -719,6 +742,7 @@ object ShadowSync {
                 readTimeout = 4000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
+                applyAuth(this, context)
             }
             val body = JSONObject().put("book", toJson(progress)).toString().toByteArray()
             conn.outputStream.use { it.write(body) }
@@ -793,7 +817,7 @@ object ShadowSync {
     /** Progress snapshots held by the PC companion, newest first; null when unreachable. */
     suspend fun listBackups(context: Context): List<BackupEntry>? = withContext(Dispatchers.IO) {
         if (!isEnabled(context) || pcUrl(context).isBlank()) return@withContext null
-        val text = httpGetText("${pcUrl(context)}/api/progress/backups", readTimeout = 15000)
+        val text = httpGetText("${pcUrl(context)}/api/progress/backups", readTimeout = 15000, context = context)
             ?: return@withContext null
         runCatching {
             val arr = JSONObject(text).optJSONArray("backups") ?: return@withContext null
@@ -808,7 +832,7 @@ object ShadowSync {
     /** Restore the named PC snapshot; the PC snapshots current progress first. */
     suspend fun restoreBackup(context: Context, name: String): Boolean = withContext(Dispatchers.IO) {
         if (!isEnabled(context) || pcUrl(context).isBlank()) return@withContext false
-        val ok = httpPostJson("${pcUrl(context)}/api/progress/restore", JSONObject().put("backup", name))
+        val ok = httpPostJson("${pcUrl(context)}/api/progress/restore", JSONObject().put("backup", name), context)
         if (ok) recordSync(context, true, "Progress restored")
         ok
     }
@@ -821,6 +845,7 @@ object ShadowSync {
                 requestMethod = "GET"
                 connectTimeout = 3000
                 readTimeout = 4000
+                applyAuth(this, context)
             }
             val text = conn.inputStream.bufferedReader().readText()
             conn.disconnect()
@@ -846,8 +871,16 @@ object ShadowSync {
                 requestMethod = "GET"
                 connectTimeout = 3000
                 readTimeout = 4000
+                applyAuth(this, context)
             }
             val code = conn.responseCode
+            if (code == 401) {
+                conn.disconnect()
+                return@withContext ConnectionTest(
+                    false,
+                    "PC rejected the pairing token (401) — scan the QR in the PC 'Connect phone' drawer"
+                )
+            }
             val text = conn.inputStream.bufferedReader().readText()
             conn.disconnect()
             if (code !in 200..299) return@withContext ConnectionTest(false, "HTTP $code")
@@ -873,6 +906,7 @@ object ShadowSync {
                 requestMethod = "GET"
                 connectTimeout = 3000
                 readTimeout = 5000
+                applyAuth(this, context)
             }
             val text = conn.inputStream.bufferedReader().readText()
             conn.disconnect()
@@ -892,7 +926,7 @@ object ShadowSync {
         val base = pcUrl(context)
         if (!isEnabled(context) || base.isBlank()) return@withContext emptySet()
         runCatching {
-            val text = httpGetText("$base/api/books", readTimeout = 15000) ?: return@withContext emptySet()
+            val text = httpGetText("$base/api/books", readTimeout = 15000, context = context) ?: return@withContext emptySet()
             val arr = JSONObject(text).optJSONArray("books") ?: return@withContext emptySet()
             val keys = mutableSetOf<String>()
             for (i in 0 until arr.length()) {
@@ -911,7 +945,7 @@ object ShadowSync {
             if (!isEnabled(context) || base.isBlank() || q.length < 2) return@withContext emptyList()
             runCatching {
                 val encoded = java.net.URLEncoder.encode(q, "UTF-8")
-                val text = httpGetText("$base/api/search?q=$encoded", readTimeout = 15000)
+                val text = httpGetText("$base/api/search?q=$encoded", readTimeout = 15000, context = context)
                     ?: return@withContext emptyList()
                 val arr = JSONObject(text).optJSONArray("results") ?: return@withContext emptyList()
                 (0 until arr.length()).mapNotNull { i ->
@@ -938,6 +972,7 @@ object ShadowSync {
                 readTimeout = 30000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/epub+zip")
+                applyAuth(this, context)
             }
             file.inputStream().use { input -> conn.outputStream.use { output -> input.copyTo(output) } }
             val code = conn.responseCode

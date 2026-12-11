@@ -66,6 +66,29 @@ internal fun SubSettingsFragment.triggerPreferenceClick(key: String) {
                 .show()
         }
 
+        "shadow_pc_sync_token" -> {
+            val ctx = context ?: return
+            val current = com.lagradost.quicknovel.shadowsync.ShadowSync.pcToken(ctx)
+            val input = android.widget.EditText(ctx).apply {
+                setText(current)
+                hint = "Shown in the PC 'Connect phone' drawer / QR"
+                setSingleLine(true)
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            android.app.AlertDialog.Builder(ctx)
+                .setTitle("PC pairing token")
+                .setMessage("Paste the token from the PC companion (or scan the QR, which carries it). Leave empty to clear.")
+                .setView(input)
+                .setPositiveButton("Save") { _, _ ->
+                    val v = input.text?.toString()?.trim().orEmpty()
+                    sharedPrefs.edit().putString(com.lagradost.quicknovel.shadowsync.ShadowSync.PREF_PC_TOKEN, v).apply()
+                    showToast(if (v.isBlank()) "PC token cleared" else "PC token saved")
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
+
         "shadow_sync_scan_qr" -> {
             val ctx = context ?: return
             val scanner = com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(ctx)
@@ -81,8 +104,17 @@ internal fun SubSettingsFragment.triggerPreferenceClick(key: String) {
                         showToast("QR did not contain a ShadowNovels PC URL")
                         return@addOnSuccessListener
                     }
+                    val scannedToken = com.lagradost.quicknovel.shadowsync.ShadowSync
+                        .tokenFromConnectLink(raw)
                     showToast("Testing scanned PC URL…")
                     ioSafe {
+                        // Test with the scanned token in flight when present:
+                        // save it before testing so applyAuth uses it.
+                        if (!scannedToken.isNullOrBlank()) {
+                            PreferenceManager.getDefaultSharedPreferences(ctx).edit()
+                                .putString(com.lagradost.quicknovel.shadowsync.ShadowSync.PREF_PC_TOKEN, scannedToken)
+                                .apply()
+                        }
                         val result = com.lagradost.quicknovel.shadowsync.ShadowSync.testUrl(ctx, scannedUrl)
                         if (result.ok) {
                             val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)

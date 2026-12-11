@@ -53,6 +53,19 @@ internal fun LazyListScope.subSettingsSyncItems(
 
     item {
         ActionPreferenceCard(
+            title = "PC pairing token",
+            summary = if (ShadowSync.pcToken(context).isNotBlank()) {
+                "Set — sent with every PC sync request"
+            } else {
+                "Not set — scan the PC QR or paste the token from 'Connect phone'"
+            },
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = { onPreferenceClick("shadow_pc_sync_token") }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
             title = "Scan QR to connect",
             summary = "Scan the QR code shown on the PC companion",
             iconRes = R.drawable.ic_baseline_language_24,
