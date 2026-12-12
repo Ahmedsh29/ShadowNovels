@@ -207,6 +207,29 @@ class HttpApiTest(unittest.TestCase):
         status, _ = self.req("POST", "/api/fonts?name=../escape.ttf", raw=b"x")
         self.assertEqual(status, 400)
 
+    # --- stats snapshot (spec #110) ---
+
+    def test_stats_roundtrip(self):
+        status, body = self.req("GET", "/api/stats")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["stats"], {})
+        status, _ = self.req("POST", "/api/stats", {"totalMs": 12345, "totalChapters": 7})
+        self.assertEqual(status, 200)
+        status, body = self.req("GET", "/api/stats")
+        self.assertEqual(body["stats"]["totalMs"], 12345)
+        self.assertEqual(body["stats"]["totalChapters"], 7)
+
+    def test_stats_rejects_non_object(self):
+        status, _ = self.req("POST", "/api/stats", ["not", "a", "dict"])
+        self.assertEqual(status, 400)
+
+    def test_books_include_chapters_field(self):
+        status, body = self.req("GET", "/api/books")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["books"])
+        for b in body["books"]:
+            self.assertIn("chapters", b)
+
     # --- listing filters ---
 
     def test_hidden_dir_and_volumes_not_listed(self):

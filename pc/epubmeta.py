@@ -89,7 +89,7 @@ def _manifest_items(root) -> list[dict]:
 
 
 def _epub_meta(zf: zipfile.ZipFile) -> dict:
-    meta = {"title": "", "author": "", "cover": None}
+    meta = {"title": "", "author": "", "cover": None, "chapters": 0}
     opf, root = _opf_root(zf)
     if root is None:
         return meta
@@ -103,6 +103,10 @@ def _epub_meta(zf: zipfile.ZipFile) -> dict:
                     meta["title"] = text
                 elif cname == "creator" and text and not meta["author"]:
                     meta["author"] = text
+    for elem in root.iter():
+        if _local(elem.tag) == "spine":
+            meta["chapters"] = sum(1 for child in elem if _local(child.tag) == "itemref")
+            break
     items = _manifest_items(root)
     cover_href = None
     for item in items:
@@ -199,13 +203,13 @@ def _cached(path: Path, cache: dict, kind: str):
         with zipfile.ZipFile(path) as zf:
             result = _epub_meta(zf) if kind == "meta" else _epub_toc(zf)
     except Exception:
-        result = {"title": "", "author": "", "cover": None} if kind == "meta" else []
+        result = {"title": "", "author": "", "cover": None, "chapters": 0} if kind == "meta" else []
     cache[key] = result
     return result
 
 
 def book_meta(path: Path) -> dict:
-    return _cached(path, _meta_cache, "meta") or {"title": "", "author": "", "cover": None}
+    return _cached(path, _meta_cache, "meta") or {"title": "", "author": "", "cover": None, "chapters": 0}
 
 
 def book_toc(path: Path) -> list[dict]:

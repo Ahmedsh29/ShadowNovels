@@ -44,7 +44,7 @@ try:
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
         append_history, canonical_id, find_history_record, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_history, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
-        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
+        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress, load_stats, save_stats,
     )
 except ImportError:  # running as pc.shadownovels from the repo root
     from pc.epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
@@ -52,7 +52,7 @@ except ImportError:  # running as pc.shadownovels from the repo root
         BACKUP_DIR, BOOKMARKS_FILE, FONT_MAX_BYTES, FONT_TYPES, FONTS_DIR, HIGHLIGHTS_FILE, PROGRESS_DIR, fonts_dir,
         append_history, canonical_id, find_history_record, list_fonts, list_progress_backups, load_aliases, load_bookmarks, load_highlights, load_history, load_named_backup, load_or_create_token, load_progress, token_matches,
         merge_bookmarks, merge_highlights, rekey_bookmarks, rekey_highlights, rekey_progress, save_aliases,
-        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress,
+        merge_progress, now_ms, save_bookmarks, save_highlights, save_progress, load_stats, save_stats,
     )
 
 LIB_DEFAULT = Path.home() / "Books" / "Novels"
@@ -225,6 +225,7 @@ def list_books(library: Path) -> list[dict]:
                 "title": title or None,
                 "author": meta.get("author") or None,
                 "hasCover": bool(meta.get("cover")),
+                "chapters": meta.get("chapters", 0),
             }
         )
     _register_catalog_aliases(alias_entries)
@@ -507,6 +508,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(HTTPStatus.OK, load_highlights(self.library))
         if path == "/api/fonts":
             return self._json(HTTPStatus.OK, {"fonts": list_fonts(self.library)})
+        if path == "/api/stats":
+            return self._json(HTTPStatus.OK, {"stats": load_stats(self.library)})
         if path.startswith("/api/fonts/"):
             name = path.removeprefix("/api/fonts/")
             if "/" in name or "\\" in name or Path(name).suffix.lower() not in FONT_TYPES:
@@ -678,6 +681,16 @@ class Handler(BaseHTTPRequestHandler):
             tmp.write_bytes(data)
             tmp.replace(dest)
             return self._json(HTTPStatus.OK, {"ok": True, "name": name, "size": len(data)})
+        if path == "/api/stats":
+            try:
+                incoming = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            if not isinstance(incoming, dict) or len(json.dumps(incoming)) > 65536:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "stats payload must be a small object"})
+            with _lock:
+                save_stats(self.library, incoming)
+            return self._json(HTTPStatus.OK, {"ok": True})
         if path == "/api/highlights":
             try:
                 incoming = self._read_json()

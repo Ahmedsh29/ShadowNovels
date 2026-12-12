@@ -63,6 +63,7 @@ class ShadowSyncWorker(
             pushLatestPosition(ctx)
             ShadowSync.syncBookmarks(ctx)
             HighlightSync.sync(ctx)
+            runCatching { StatsSync.pushIfChanged(ctx) }
             ShadowSync.uploadMissingBooks(ctx)
             ShadowSync.downloadMissingBooks(ctx)
             Result.success()

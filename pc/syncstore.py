@@ -35,6 +35,7 @@ PROGRESS_DIR = ".shadownovels"
 PROGRESS_FILE = "progress.json"
 BOOKMARKS_FILE = "bookmarks.json"
 HIGHLIGHTS_FILE = "highlights.json"
+STATS_FILE = "stats.json"
 ALIASES_FILE = "aliases.json"
 TOKEN_FILE = "token"
 HISTORY_FILE = "history.json"
@@ -168,6 +169,22 @@ def load_bookmarks(library: Path) -> dict:
 
 def save_bookmarks(library: Path, data: dict) -> None:
     _save_sidecar(library / PROGRESS_DIR / BOOKMARKS_FILE, data)
+
+
+def load_stats(library: Path) -> dict:
+    """Phone reading-stats snapshot (spec #110): flat dict, {} when absent."""
+    path = library / PROGRESS_DIR / STATS_FILE
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_stats(library: Path, data: dict) -> None:
+    _save_sidecar(library / PROGRESS_DIR / STATS_FILE, data)
 
 
 def load_highlights(library: Path) -> dict:
