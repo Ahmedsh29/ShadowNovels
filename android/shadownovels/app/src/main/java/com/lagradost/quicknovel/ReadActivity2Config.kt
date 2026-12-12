@@ -217,17 +217,13 @@ internal fun ReadActivity2.pushShadowProgress(force: Boolean = false) {
 internal fun ReadActivity2.pullShadowProgressOnce() {
     val now = System.currentTimeMillis()
     if (now - lastShadowPullAtMs < 15000L) return
-    val coldOpen = lastShadowPullAtMs == 0L
     lastShadowPullAtMs = now
+    shadowPullInFlight = true
     val ctx = this
-    // Cold open only: concealed from open until the pull decision settles,
-    // because restore first renders the previous chapter in the load window,
-    // then seeks to the restored char — that flash must never be seen.
-    // Later resumes are already settled, so only a real seek conceals.
-    if (coldOpen) {
-        shadowPositionPending = true
-        binding.readNormalLayout.alpha = 0f
-    }
+    // The book reveals as soon as it initializes locally; sync must never
+    // gate visibility. Only the remote position fetch is time-capped, and
+    // bookmarks/highlights sync after the position decision, off the
+    // critical path. A late adoption still conceals only its own seek.
     lifecycleScope.launch {
         try {
             // The book loads async; onResume can beat the parse on slow devices,
@@ -238,16 +234,16 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 waitedMs += 200
             }
             val name = runCatching { viewModel.book.title() }.getOrNull() ?: return@launch
-            // Cap the whole sync section: with the PC unreachable (VPN,
-            // powered off), sequential network timeouts must not hold the
-            // book hidden behind the opening concealment for tens of
-            // seconds. On timeout the finally below reveals the book; the
-            // push loop / worker still catch up when reachable again.
-            kotlinx.coroutines.withTimeoutOrNull(6000) {
-            ShadowSync.syncBookmarks(ctx)
-            HighlightSync.sync(ctx)
-            val remote = ShadowSync.pull(ctx, ShadowSync.syncIdForTitle(ctx, name)) ?: return@withTimeoutOrNull
-            if (remote.device == "phone" || remote.updatedAt <= 0L) return@withTimeoutOrNull
+            val remote = kotlinx.coroutines.withTimeoutOrNull(2500) {
+                val sid = ShadowSync.syncIdForTitle(ctx, name)
+                ShadowSync.pull(ctx, sid)
+            }
+            lifecycleScope.launch {
+                ShadowSync.syncBookmarks(ctx)
+                HighlightSync.sync(ctx)
+            }
+            if (remote == null) return@launch
+            if (remote.device == "phone" || remote.updatedAt <= 0L) return@launch
             // Let local restore settle.
             kotlinx.coroutines.delay(1200)
             val total = runCatching { viewModel.book.size().coerceAtLeast(1) }.getOrDefault(1)
@@ -261,7 +257,7 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 localReadAt = getKey<Long>(EPUB_CURRENT_POSITION_READ_AT, "${name}/${viewModel.currentIndex}") ?: 0L,
                 nowMs = System.currentTimeMillis(),
                 indexOfHref = { href -> runCatching { viewModel.book.indexOfChapterHref(href) }.getOrNull() },
-            ) ?: return@withTimeoutOrNull
+            ) ?: return@launch
             // Remote is genuinely newer: conceal only this seek so the switch
             // itself is not seen, then reveal at the remote line.
             val previousIndex = viewModel.currentIndex
@@ -285,8 +281,8 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 val chapterName = viewModel.book.getChapterTitle(target).asStringNull(ctx)
                 showToast(if (chapterName != null) "Synced from PC · $chapterName" else "Synced from PC")
             }
-            }
         } finally {
+            shadowPullInFlight = false
             shadowPositionPending = false
             binding.readNormalLayout.alpha = 1f
             binding.readOpeningOverlay.isVisible = false
