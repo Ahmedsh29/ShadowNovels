@@ -16,6 +16,7 @@ import threading
 import time
 import unittest
 from http.server import ThreadingHTTPServer
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -222,6 +223,28 @@ class HttpApiTest(unittest.TestCase):
     def test_stats_rejects_non_object(self):
         status, _ = self.req("POST", "/api/stats", ["not", "a", "dict"])
         self.assertEqual(status, 400)
+
+    # --- neural TTS (edge-tts proxy) ---
+
+    def test_tts_status_shape(self):
+        status, body = self.req("GET", "/api/tts/status")
+        self.assertEqual(status, 200)
+        self.assertIn("available", body)
+        self.assertIn("en-US-AriaNeural", body["voices"])
+
+    def test_tts_synthesize_validation(self):
+        status, _ = self.req("POST", "/api/tts/synthesize", {"text": "hello", "voice": "bogus-Voice"})
+        self.assertEqual(status, 400)
+        status, _ = self.req("POST", "/api/tts/synthesize", {"text": "x" * 2001})
+        self.assertEqual(status, 400)
+        status, _ = self.req("POST", "/api/tts/synthesize", {"text": "  "})
+        self.assertEqual(status, 400)
+
+    def test_tts_synthesize_unavailable_without_binary(self):
+        with patch.object(shadownovels, "_edge_tts_bin", return_value=None):
+            status, body = self.req("POST", "/api/tts/synthesize", {"text": "hello"})
+            self.assertEqual(status, 503)
+            self.assertIn("edge-tts", body["error"])
 
     def test_books_include_chapters_field(self):
         status, body = self.req("GET", "/api/books")

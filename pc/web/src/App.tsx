@@ -166,11 +166,14 @@ export function App() {
   const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [edgeAvailable, setEdgeAvailable] = useState(false);
+  const [edgeVoices, setEdgeVoices] = useState<string[]>([]);
   const [, setTtsTick] = useState(0);
   const ttsRef = useRef<{
     active: boolean; advancing: boolean; token: number; errStreak: number;
     sentences: string[]; idx: number; section: any; hlCfi: string | null; href: string | null; emptyRetries: number;
-  }>({ active: false, advancing: false, token: 0, errStreak: 0, sentences: [], idx: 0, section: null, hlCfi: null, href: null, emptyRetries: 0 });
+    engine: string; audio: HTMLAudioElement | null; edgeCache: Map<number, Promise<string>>;
+  }>({ active: false, advancing: false, token: 0, errStreak: 0, sentences: [], idx: 0, section: null, hlCfi: null, href: null, emptyRetries: 0, engine: "", audio: null, edgeCache: new Map() });
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -179,6 +182,21 @@ export function App() {
     load();
     synth.addEventListener?.("voiceschanged", load);
     return () => synth.removeEventListener?.("voiceschanged", load);
+  }, []);
+
+  // Neural Edge voices via the PC server (when edge-tts is installed there):
+  // preferred default so Listen doesn't sound robotic where available.
+  useEffect(() => {
+    let live = true;
+    api.ttsStatus().then((st) => {
+      if (!live || !st.available || !st.voices?.length) return;
+      setEdgeAvailable(true);
+      setEdgeVoices(st.voices);
+      if (!prefsRef.current.ttsVoice) {
+        setPrefs((prev) => (prev.ttsVoice ? prev : { ...prev, ttsVoice: `edge:${st.voices[0]}` }));
+      }
+    }).catch(() => {});
+    return () => { live = false; };
   }, []);
 
   const books = booksQ.data?.books || [];
@@ -501,6 +519,8 @@ export function App() {
     t.advancing = false;
     t.sentences = [];
     t.idx = 0;
+    t.engine = "";
+    if (t.audio) { try { t.audio.pause(); t.audio.removeAttribute("src"); t.audio.load(); } catch {} }
     try { window.speechSynthesis?.cancel(); } catch {}
     ttsClearHighlight();
     setTtsState("off");
@@ -620,6 +640,43 @@ export function App() {
     } catch {}
   }
 
+  function ttsAudioEl(): HTMLAudioElement {
+    const t = ttsRef.current;
+    if (!t.audio) t.audio = new Audio();
+    return t.audio;
+  }
+
+  function ttsEdgeUrl(idx: number, voiceName: string, text: string): Promise<string> {
+    const t = ttsRef.current;
+    let p = t.edgeCache.get(idx);
+    if (!p) {
+      const ratePct = Math.round(((prefsRef.current.ttsRate || 1) - 1) * 100);
+      p = api.synthesize(text, voiceName, ratePct).then((blob) => URL.createObjectURL(blob));
+      t.edgeCache.set(idx, p);
+    }
+    return p;
+  }
+
+  async function ttsSpeakEdgeCurrent(voiceName: string, sentence: string, advance: () => void, fail: (err: string) => void) {
+    const t = ttsRef.current;
+    const token = t.token;
+    const idx = t.idx;
+    try {
+      const url = await ttsEdgeUrl(idx, voiceName, sentence);
+      if (ttsRef.current.token !== token) return;
+      const audio = ttsAudioEl();
+      audio.src = url;
+      audio.playbackRate = prefsRef.current.ttsRate || 1;
+      audio.onended = () => { ttsRef.current.errStreak = 0; advance(); };
+      audio.onerror = () => fail("audio-error");
+      await audio.play();
+      const nextText = t.sentences[idx + 1];
+      if (nextText) void ttsEdgeUrl(idx + 1, voiceName, nextText).catch(() => "");
+    } catch {
+      fail("edge-fetch");
+    }
+  }
+
   function ttsSpeakCurrent() {
     const t = ttsRef.current;
     const rendition = renditionRef.current as any;
@@ -631,10 +688,6 @@ export function App() {
     }
     const sentence = t.sentences[t.idx];
     ttsHighlight(sentence);
-    const u = new SpeechSynthesisUtterance(sentence);
-    u.rate = prefsRef.current.ttsRate || 1;
-    const voice = ttsVoices.find((v) => v.voiceURI === prefsRef.current.ttsVoice);
-    if (voice) u.voice = voice;
     const token = t.token;
     const advance = () => {
       if (ttsRef.current.token !== token) return;
@@ -654,6 +707,20 @@ export function App() {
       }
       advance();
     };
+    const selectedVoice = prefsRef.current.ttsVoice || "";
+    const edgeVoice = selectedVoice.startsWith("edge:")
+      ? selectedVoice.slice(5)
+      : (!selectedVoice && edgeAvailable && edgeVoices.length > 0 ? edgeVoices[0] : null);
+    if (edgeVoice) {
+      t.engine = "edge";
+      void ttsSpeakEdgeCurrent(edgeVoice, sentence, advance, fail);
+      return;
+    }
+    t.engine = "speech";
+    const u = new SpeechSynthesisUtterance(sentence);
+    u.rate = prefsRef.current.ttsRate || 1;
+    const voice = ttsVoices.find((v) => v.voiceURI === prefsRef.current.ttsVoice);
+    if (voice) u.voice = voice;
     u.onend = () => { ttsRef.current.errStreak = 0; advance(); };
     u.onerror = (e) => {
       if (e.error === "canceled" || e.error === "interrupted") return;
@@ -694,6 +761,8 @@ export function App() {
       return;
     }
     t.emptyRetries = 0;
+    for (const p of t.edgeCache.values()) void p.then((u) => URL.revokeObjectURL(u)).catch(() => {});
+    t.edgeCache.clear();
     if (fromNext) {
       t.idx = 0;
     } else {
@@ -712,19 +781,23 @@ export function App() {
 
   function toggleListen() {
     if (ttsState === "playing") {
-      try { window.speechSynthesis.pause(); } catch {}
+      if (ttsRef.current.engine === "edge") { try { ttsRef.current.audio?.pause(); } catch {} }
+      else { try { window.speechSynthesis.pause(); } catch {} }
       setTtsState("paused");
       return;
     }
     if (ttsState === "paused") {
-      try { window.speechSynthesis.resume(); } catch {}
+      if (ttsRef.current.engine === "edge") { void ttsRef.current.audio?.play().catch(() => {}); }
+      else { try { window.speechSynthesis.resume(); } catch {} }
       setTtsState("playing");
       return;
     }
     if (!current || !renditionRef.current) return;
     const synth = window.speechSynthesis;
     const voices = synth?.getVoices() ?? [];
-    if (!synth || voices.length === 0) {
+    const selectedVoice = prefsRef.current.ttsVoice || "";
+    const edgeReady = edgeAvailable && (selectedVoice.startsWith("edge:") || !selectedVoice);
+    if (!edgeReady && (!synth || voices.length === 0)) {
       setStatus("Read-aloud: no speech voices available in this browser");
       setTtsNotice("This browser has no speech voices installed, so Listen can't speak. On Linux: sudo pacman -S espeak-ng speech-dispatcher, then restart the browser and reload this page. Chrome/Edge on Windows and macOS include voices already.");
       return;
@@ -1410,6 +1483,7 @@ export function App() {
                 Voice
                 <select aria-label="Speech voice" className="max-w-56 truncate rounded-full border border-line bg-well px-2 py-1 font-serif text-sm text-ink" value={prefs.ttsVoice} onChange={(e) => setPrefs((prev) => ({ ...prev, ttsVoice: e.target.value }))}>
                   <option value="">System default</option>
+                  {edgeVoices.map((v) => <option key={v} value={`edge:${v}`}>Neural · {v}</option>)}
                   {ttsVoices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
                 </select>
               </label>
