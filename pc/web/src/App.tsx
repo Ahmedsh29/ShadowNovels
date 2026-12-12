@@ -164,6 +164,7 @@ export function App() {
 
   // --- PC TTS (spec #51 / backlog #17) ---
   const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
+  const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [, setTtsTick] = useState(0);
   const ttsRef = useRef<{
@@ -648,6 +649,7 @@ export function App() {
       if (++ttsRef.current.errStreak >= 3) {
         stopTts();
         setStatus(`Read-aloud stopped: speech error (${err})`);
+        setTtsNotice(`Read-aloud stopped: speech error (${err}). If this keeps happening, this browser may have no usable voice — on Linux, install voices with sudo pacman -S espeak-ng, then reload this page.`);
         return;
       }
       advance();
@@ -724,9 +726,11 @@ export function App() {
     const voices = synth?.getVoices() ?? [];
     if (!synth || voices.length === 0) {
       setStatus("Read-aloud: no speech voices available in this browser");
+      setTtsNotice("This browser has no speech voices installed, so Listen can't speak. On Linux: sudo pacman -S espeak-ng, then reload this page. Chrome/Edge on Windows and macOS include voices already.");
       return;
     }
     if (ttsVoices.length === 0) setTtsVoices(voices);
+    setTtsNotice(null);
     const t = ttsRef.current;
     t.token++;
     t.active = true;
@@ -1373,6 +1377,12 @@ export function App() {
               </div>
             </div>
           </header>
+          {ttsNotice && (
+            <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-line bg-well px-4 py-3">
+              <div className="min-w-0 flex-1 text-sm leading-snug text-soft">{ttsNotice}</div>
+              <button aria-label="Dismiss read-aloud notice" title="Dismiss" className="flex shrink-0 items-center justify-center rounded-full border border-line p-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => setTtsNotice(null)}><XIcon size={14} /></button>
+            </div>
+          )}
           <div className={`border-b border-line-deep bg-well px-4 py-2 transition-opacity duration-300 ${chromeCls}`}>
             <div role="slider" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} title="Click or drag to jump" className="cursor-pointer py-1"
               onPointerDown={(e) => { scrubbingRef.current = true; e.currentTarget.setPointerCapture(e.pointerId); scrubTo(e.clientX, e.currentTarget); }}
