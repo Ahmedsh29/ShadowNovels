@@ -65,6 +65,22 @@ class MergeProgressTest(unittest.TestCase):
         merged = merge_progress(cur, inc)
         self.assertEqual(merged["books"]["shadow-slave"]["device"], "pc")
 
+    def test_chapter_change_drops_stale_cfi(self):
+        # A CFI from the previous chapter must not survive a chapter move:
+        # PC restore prefers CFI and would jump back to the old chapter.
+        cur = book(chapterIndex=424, percent=0.1187, chapterHref="Text/0020_Chapter_421.xhtml", cfi="epubcfi(/6/850!/4/2/1:0)", device="pc", updatedAt=T)
+        inc = book(chapterIndex=435, percent=0.1218, chapterHref="Text/0031_Chapter_432.xhtml", device="phone", updatedAt=T + 5000)
+        merged = merge_progress(cur, inc)
+        rec = merged["books"]["shadow-slave"]
+        self.assertEqual(rec["chapterIndex"], 435)
+        self.assertNotIn("cfi", rec)
+
+    def test_same_chapter_keeps_cfi(self):
+        cur = book(chapterIndex=424, percent=0.1187, chapterHref="Text/0020_Chapter_421.xhtml", cfi="epubcfi(/6/850!/4/2/1:0)", device="pc", updatedAt=T)
+        inc = book(chapterIndex=424, percent=0.1188, chapterHref="Text/0020_Chapter_421.xhtml", device="pc", updatedAt=T + 5000)
+        merged = merge_progress(cur, inc)
+        self.assertEqual(merged["books"]["shadow-slave"].get("cfi"), "epubcfi(/6/850!/4/2/1:0)")
+
     def test_same_device_rewind_wins(self):
         cur = book(chapterIndex=423, percent=0.1184, device="phone", updatedAt=T)
         inc = book(chapterIndex=420, percent=0.1175, device="phone", updatedAt=T + 5_000)

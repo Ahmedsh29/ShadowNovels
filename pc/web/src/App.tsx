@@ -1106,7 +1106,12 @@ export function App() {
       pendingPhonePercent.current = (!href && fromPhone && typeof rec?.percent === "number" && rec.percent > 0) ? rec.percent : null;
       let displayed = false;
       if (href) { try { await rendition.display(href); displayed = true; } catch {} }
-      if (!displayed && rec?.cfi && !fromPhone) { try { await rendition.display(rec.cfi); displayed = true; } catch { displayed = false; } }
+      // A CFI preserved from a previous chapter's record points at the wrong
+      // chapter; only trust it when its spine position matches the href's.
+      const cfiSpine = (() => { const m = rec?.cfi?.match(/epubcfi\(\/6\/(\d+)!/); return m ? Math.floor(Number(m[1]) / 2) - 1 : null; })();
+      const hrefSpine = rec?.chapterHref ? spineIndexOf(book, rec.chapterHref) : null;
+      const cfiMatchesHref = !rec?.chapterHref || cfiSpine == null || hrefSpine == null || cfiSpine === hrefSpine;
+      if (!displayed && rec?.cfi && !fromPhone && cfiMatchesHref) { try { await rendition.display(rec.cfi); displayed = true; } catch { displayed = false; } }
       if (!displayed && rec?.chapterHref && (typeof rec.intraPercent === "number" || typeof rec.scrollOffset === "number")) {
         try {
           if (await displayExactOffset(rec)) {
