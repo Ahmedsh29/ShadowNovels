@@ -99,6 +99,7 @@ export const api = {
   highlights: () => fetchAuth("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
   stats: () => fetchAuth("/api/stats").then((r) => asJson<{ stats: StatsSnapshot }>(r)),
   ttsStatus: () => fetchAuth("/api/tts/status").then((r) => asJson<{ available: boolean; voices: string[] }>(r)),
+  updateCheck: () => fetchAuth("/api/update-check").then((r) => asJson<{ current: string; latest: string | null; newer: boolean; url: string | null }>(r)),
   synthesize: async (text: string, voice: string, ratePct: number): Promise<Blob> => {
     const r = await fetchAuth("/api/tts/synthesize", {
       method: "POST",
