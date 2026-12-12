@@ -8,16 +8,20 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.documentfile.provider.DocumentFile
 import com.lagradost.quicknovel.R
 import com.lagradost.quicknovel.shadowsync.FolderWatchWorker
+import com.lagradost.quicknovel.shadowsync.FontSync
 import com.lagradost.quicknovel.shadowsync.HighlightExport
 import com.lagradost.quicknovel.shadowsync.HighlightSync
 import com.lagradost.quicknovel.shadowsync.ShadowSync
 import com.lagradost.quicknovel.shadowsync.ShadowSyncWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -148,6 +152,30 @@ internal fun LazyListScope.subSettingsSyncItems(
                     Toast.makeText(context, "No highlights to export", Toast.LENGTH_SHORT).show()
                 } else {
                     HighlightExport.shareMarkdown(context, md)
+                }
+            }
+        )
+    }
+
+    item {
+        var sending by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        ActionPreferenceCard(
+            title = "Send fonts to PC",
+            summary = if (sending) "Sending…" else "Upload this phone's custom fonts to the PC companion",
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = {
+                if (!sending) {
+                    sending = true
+                    scope.launch {
+                        val pushed = withContext(Dispatchers.IO) { FontSync.pushFonts(context) }
+                        sending = false
+                        Toast.makeText(
+                            context,
+                            if (pushed > 0) "$pushed font(s) sent to PC" else "No new fonts to send",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             }
         )

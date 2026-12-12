@@ -649,6 +649,7 @@ object ShadowSync {
                 downloaded++
             }
             if (downloaded > 0) recordSync(context, true, "Downloaded $downloaded book(s) from PC")
+            runCatching { FontSync.pullMissingFonts(context) }
             downloaded
         }.onFailure { Log.w(TAG, "downloadMissingBooks failed", it) }.getOrDefault(0)
     }
@@ -678,7 +679,7 @@ object ShadowSync {
         if (total <= 0L) null else total
     }.getOrNull().also { if (it == null) dest.delete() }
 
-    private fun httpGetBytes(url: String, context: Context): ByteArray? = runCatching {
+    internal fun httpGetBytes(url: String, context: Context): ByteArray? = runCatching {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5000
