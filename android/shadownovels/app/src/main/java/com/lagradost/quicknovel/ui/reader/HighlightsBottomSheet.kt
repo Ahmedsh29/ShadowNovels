@@ -2,8 +2,10 @@ package com.lagradost.quicknovel.ui.reader
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.widget.Toast
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,6 +26,8 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.lagradost.quicknovel.R
+import androidx.compose.ui.platform.LocalContext
+import com.lagradost.quicknovel.shadowsync.HighlightExport
 import com.lagradost.quicknovel.shadowsync.HighlightSync
 import com.lagradost.quicknovel.ui.theme.QuickNovelTheme
 import com.lagradost.quicknovel.ui.theme.glassCard
@@ -68,12 +72,17 @@ fun HighlightsCompose(
     onOpen: (HighlightSync.HighlightRec) -> Unit,
     onDelete: (HighlightSync.HighlightRec) -> Unit,
 ) {
+    val context = LocalContext.current
     var items by remember { mutableStateOf(initial) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight(0.75f)
+            .background(
+                MaterialTheme.colorScheme.surface,
+                RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            )
             .padding(16.dp)
     ) {
         Box(
@@ -85,13 +94,32 @@ fun HighlightsCompose(
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = "Highlights",
-            color = MaterialTheme.colorScheme.onSurface,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Highlights",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).padding(bottom = 12.dp)
+            )
+            TextButton(
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                onClick = {
+                if (!HighlightExport.hasLiveHighlights(items)) {
+                    Toast.makeText(context, "No highlights to export", Toast.LENGTH_SHORT).show()
+                } else {
+                    val bookName = items.firstOrNull()?.name?.ifBlank { null } ?: "Highlights"
+                    HighlightExport.shareMarkdown(
+                        context,
+                        HighlightExport.highlightsToMarkdown(items, bookName)
+                    )
+                }
+            }) {
+                Text("Export")
+            }
+        }
 
         if (items.isEmpty()) {
             Text(
