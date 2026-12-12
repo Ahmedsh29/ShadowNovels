@@ -225,6 +225,12 @@ class ReadActivityViewModel : ReadActivityViewModelPrefs() {
     internal val ttsThreadMutex = Mutex()
 
     internal var lastChangeIndex: ScrollIndex? = null
+
+    /** While a programmatic (restore/adoption) scroll is in flight (until
+     * this epoch-ms deadline), scroll events must not stamp READ_AT, or the
+     * push guard mistakes a restored position for a just-read one and
+     * overwrites newer remote progress. */
+    internal var suppressScrollStampsUntilMs: Long = 0L
     internal var lastScrollMs: Long = 0
     override fun onCleared() {
         cleanupOnCleared { super.onCleared() }

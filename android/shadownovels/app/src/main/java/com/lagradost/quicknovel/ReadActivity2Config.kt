@@ -279,7 +279,7 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
             if (exactChar != null && exactChar > 0) {
                 kotlinx.coroutines.delay(700)
                 val inner = viewModel.innerCharToIndex(target, exactChar) ?: 0
-                viewModel.scrollToDesired(ScrollIndex(target, inner, exactChar))
+                viewModel.scrollToDesired(ScrollIndex(target, inner, exactChar), stampReadAt = false)
             }
             if (target != previousIndex || (exactChar != null && exactChar > 0)) {
                 val chapterName = viewModel.book.getChapterTitle(target).asStringNull(ctx)
