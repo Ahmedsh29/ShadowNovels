@@ -13,6 +13,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -113,6 +114,54 @@ class HttpApiTest(unittest.TestCase):
     def test_restore_unknown_backup_404(self):
         status, _ = self.req("POST", "/api/progress/restore", {"backup": "progress-19990101-000000-000.json"})
         self.assertEqual(status, 404)
+
+    # --- legacy slug ids (spec #43 closure audit) ---
+
+    def test_legacy_slug_progress_push_lands_on_hash_record(self):
+        # A pre-hash client pushes progress under the legacy filename slug;
+        # the server must canonicalize it onto the content-hash record and
+        # never mint a slug-keyed record alongside it.
+        entry = [b for b in list_books(self.lib) if b["name"] == "Book A.epub"][0]
+        bid = entry["id"]
+        slug = shadownovels._book_slug("Book A.epub")
+        self.assertEqual(slug, "book-a")
+        self.assertEqual(shadownovels._aliases.get(slug), bid)
+        now = int(time.time() * 1000)
+        status, _ = self.req("POST", "/api/progress", {"book": {"id": slug, "name": "Book A", "percent": 0.5, "chapterIndex": 5, "device": "phone", "updatedAt": now}})
+        self.assertEqual(status, 200)
+        prog = load_progress(self.lib)["books"]
+        self.assertNotIn(slug, prog)
+        self.assertEqual(prog[bid]["id"], bid)
+        self.assertEqual(prog[bid]["percent"], 0.5)
+        # A later hash-id push merges into the same single record.
+        status, _ = self.req("POST", "/api/progress", {"book": {"id": bid, "name": "Book A", "percent": 0.9, "chapterIndex": 9, "device": "phone", "updatedAt": now + 1000}})
+        self.assertEqual(status, 200)
+        prog = load_progress(self.lib)["books"]
+        self.assertNotIn(slug, prog)
+        self.assertEqual(prog[bid]["percent"], 0.9)
+
+    def test_renamed_file_legacy_slug_push_still_resolves(self):
+        # File renamed after its slug was registered (the persisted-alias
+        # case): same bytes -> same hash id, and a push under the OLD slug
+        # still lands on that record instead of minting a divergent one.
+        self.upload("Legacy%20Name.epub", b"epub-bytes-legacy")
+        entry = [b for b in list_books(self.lib) if b["name"] == "Legacy Name.epub"][0]
+        bid = entry["id"]
+        old_slug = shadownovels._book_slug("Legacy Name.epub")
+        self.assertEqual(shadownovels._aliases.get(old_slug), bid)
+        renamed = self.lib / "Renamed Display.epub"
+        (self.lib / "Legacy Name.epub").rename(renamed)
+        try:
+            entry2 = [b for b in list_books(self.lib) if b["name"] == "Renamed Display.epub"][0]
+            self.assertEqual(entry2["id"], bid)
+            status, _ = self.req("POST", "/api/progress", {"book": {"id": old_slug, "name": "Renamed Display", "percent": 0.7, "chapterIndex": 7, "device": "phone", "updatedAt": int(time.time() * 1000)}})
+            self.assertEqual(status, 200)
+            prog = load_progress(self.lib)["books"]
+            self.assertNotIn(old_slug, prog)
+            self.assertEqual(prog[bid]["id"], bid)
+            self.assertEqual(prog[bid]["percent"], 0.7)
+        finally:
+            renamed.unlink(missing_ok=True)
 
     # --- history endpoints ---
 
