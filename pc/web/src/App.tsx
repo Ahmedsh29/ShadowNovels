@@ -165,6 +165,7 @@ export function App() {
   // --- PC TTS (spec #51 / backlog #17) ---
   const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
+  const [updateNotice, setUpdateNotice] = useState<{ version: string; url: string } | null>(null);
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [edgeAvailable, setEdgeAvailable] = useState(false);
   const [edgeVoices, setEdgeVoices] = useState<string[]>([]);
@@ -182,6 +183,20 @@ export function App() {
     load();
     synth.addEventListener?.("voiceschanged", load);
     return () => synth.removeEventListener?.("voiceschanged", load);
+  }, []);
+
+  // GitHub release update check (server-side cached); banner until dismissed.
+  useEffect(() => {
+    let live = true;
+    api.updateCheck().then((r) => {
+      if (!live || !r.newer || !r.latest || !r.url) return;
+      const version = r.latest.replace(/^v/i, "");
+      try {
+        if (localStorage.getItem("shadow_update_dismissed") === version) return;
+      } catch {}
+      setUpdateNotice({ version, url: r.url as string });
+    }).catch(() => {});
+    return () => { live = false; };
   }, []);
 
   // Neural Edge voices via the PC server (when edge-tts is installed there):
@@ -1454,6 +1469,15 @@ export function App() {
             <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-line bg-well px-4 py-3">
               <div className="min-w-0 flex-1 text-sm leading-snug text-soft">{ttsNotice}</div>
               <button aria-label="Dismiss read-aloud notice" title="Dismiss" className="flex shrink-0 items-center justify-center rounded-full border border-line p-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => setTtsNotice(null)}><XIcon size={14} /></button>
+            </div>
+          )}
+          {updateNotice && (
+            <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-line bg-well px-4 py-3">
+              <div className="min-w-0 flex-1 text-sm leading-snug text-soft">
+                ShadowNovels {updateNotice.version} is available.{" "}
+                <a className="underline underline-offset-4 hover:text-ink" href={updateNotice.url} target="_blank" rel="noreferrer">Download the update</a>
+              </div>
+              <button aria-label="Dismiss update notice" title="Dismiss" className="flex shrink-0 items-center justify-center rounded-full border border-line p-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => { try { localStorage.setItem("shadow_update_dismissed", updateNotice.version); } catch {} setUpdateNotice(null); }}><XIcon size={14} /></button>
             </div>
           )}
           <div className={`border-b border-line-deep bg-well px-4 py-2 transition-opacity duration-300 ${chromeCls}`}>

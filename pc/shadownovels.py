@@ -40,6 +40,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
+import urllib.request
 
 try:
     from epubmeta import book_cover, book_meta, book_toc, invalidate_epub_cache
@@ -360,6 +361,55 @@ def _opds_root_xml(base: str, token_qs: str) -> bytes:
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
+CURRENT_VERSION = "1.0.0"
+LATEST_RELEASE_URL = "https://api.github.com/repos/Ahmedsh29/ShadowNovels/releases/latest"
+_update_cache: dict = {"at": 0.0, "data": None}
+
+
+def _version_parts(v: str) -> list[int]:
+    cleaned = v.removeprefix("v").removeprefix("V").split("-")[0]
+    parts = []
+    for p in cleaned.split("."):
+        try:
+            parts.append(int(p))
+        except ValueError:
+            pass
+    return parts
+
+
+def _is_newer(found: list[int], current: list[int]) -> bool:
+    for i in range(max(len(found), len(current))):
+        f = found[i] if i < len(found) else 0
+        c = current[i] if i < len(current) else 0
+        if f != c:
+            return f > c
+    return False
+
+
+def _update_check() -> dict:
+    """Latest GitHub release vs CURRENT_VERSION, cached for an hour so the
+    unauthenticated API limit (60/h) is never a concern."""
+    now = time.monotonic()
+    if _update_cache["data"] is not None and now - _update_cache["at"] < 3600:
+        return _update_cache["data"]
+    data: dict = {"current": CURRENT_VERSION, "latest": None, "newer": False, "url": None}
+    try:
+        req = urllib.request.Request(
+            LATEST_RELEASE_URL,
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "ShadowNovels-PC"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            rel = json.loads(resp.read().decode("utf-8"))
+        tag = rel.get("tag_name") or ""
+        data["latest"] = tag or None
+        data["newer"] = _is_newer(_version_parts(tag), _version_parts(CURRENT_VERSION))
+        data["url"] = rel.get("html_url")
+    except Exception:
+        pass
+    _update_cache.update({"at": now, "data": data})
+    return data
+
+
 EDGE_VOICES = [
     "en-US-AriaNeural",
     "en-US-GuyNeural",
@@ -535,6 +585,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.OK, {"stats": load_stats(self.library)})
         if path == "/api/tts/status":
             return self._json(HTTPStatus.OK, {"available": _edge_tts_bin() is not None, "voices": EDGE_VOICES})
+        if path == "/api/update-check":
+            return self._json(HTTPStatus.OK, _update_check())
         if path.startswith("/api/fonts/"):
             name = path.removeprefix("/api/fonts/")
             if "/" in name or "\\" in name or Path(name).suffix.lower() not in FONT_TYPES:

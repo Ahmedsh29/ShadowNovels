@@ -246,6 +246,40 @@ class HttpApiTest(unittest.TestCase):
             self.assertEqual(status, 503)
             self.assertIn("edge-tts", body["error"])
 
+    # --- update check ---
+
+    def _fake_github_response(self, payload):
+        class Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps(payload).encode()
+
+        return Resp()
+
+    def test_update_check_reports_newer_release(self):
+        shadownovels._update_cache.update({"at": 0.0, "data": None})
+        fake = self._fake_github_response({"tag_name": "v9.9.9", "html_url": "https://example.invalid/r"})
+        with patch.object(shadownovels.urllib.request, "urlopen", return_value=fake):
+            status, body = self.req("GET", "/api/update-check")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["newer"])
+        self.assertEqual(body["latest"], "v9.9.9")
+        self.assertEqual(body["current"], shadownovels.CURRENT_VERSION)
+
+    def test_update_check_equal_version_not_newer(self):
+        shadownovels._update_cache.update({"at": 0.0, "data": None})
+        tag = "v" + shadownovels.CURRENT_VERSION
+        fake = self._fake_github_response({"tag_name": tag, "html_url": "https://example.invalid/r"})
+        with patch.object(shadownovels.urllib.request, "urlopen", return_value=fake):
+            status, body = self.req("GET", "/api/update-check")
+        self.assertEqual(status, 200)
+        self.assertFalse(body["newer"])
+
     def test_books_include_chapters_field(self):
         status, body = self.req("GET", "/api/books")
         self.assertEqual(status, 200)
