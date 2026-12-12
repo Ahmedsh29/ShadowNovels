@@ -143,7 +143,7 @@ internal fun ResultFragment.newState(loadResponse: Resource<LoadResponse>?) {
                     val text = "$prefix${res.data.size}"
                     val spannable = android.text.SpannableString(text)
                     spannable.setSpan(
-                        android.text.style.ForegroundColorSpan(requireContext().colorFromAttribute(R.attr.colorPrimary)),
+                        android.text.style.ForegroundColorSpan(requireContext().colorFromAttribute(R.attr.textColor)),
                         0, prefix.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
                     )
                     resultTotalChapters.text = spannable

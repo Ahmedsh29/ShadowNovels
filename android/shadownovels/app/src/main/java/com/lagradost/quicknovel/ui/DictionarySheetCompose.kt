@@ -61,7 +61,7 @@ fun DictionarySheetCompose(
         when (val res = dictResult) {
             is Resource.Loading -> {
                 Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
                 }
             }
             is Resource.Failure -> {

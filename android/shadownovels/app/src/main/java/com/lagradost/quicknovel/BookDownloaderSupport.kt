@@ -262,7 +262,7 @@ object NotificationHelper {
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+                .setColor(context.colorFromAttribute(R.attr.textColor))
                 .setContentText(
                     if (stateProgressState.total > 1) {
                         val extra = if (progressInBytes) {
