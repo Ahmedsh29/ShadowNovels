@@ -131,7 +131,7 @@ export function ContentsDrawer(p: ContentsDrawerProps) {
       <div className="border-b border-line p-4">
         <label className="grid gap-1.5">
           <span className="font-mono text-label uppercase tracking-caption text-muted">Find a chapter</span>
-          <input className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.tocQuery} onChange={(e) => p.onTocQueryChange(e.target.value)} placeholder="Chapter title or number" />
+          <input className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-soft" value={p.tocQuery} onChange={(e) => p.onTocQueryChange(e.target.value)} placeholder="Chapter title or number" />
         </label>
       </div>
       <div ref={scrollRef} onScroll={onScroll} className="relative min-h-0 flex-1 overflow-auto p-2">
@@ -196,7 +196,7 @@ export function AppearanceDrawer(p: AppearanceDrawerProps) {
           <div className="grid grid-cols-3 gap-2" role="group" aria-label="Reading theme">
             {(["paper", "sepia", "dark"] as const).map((th) => (
               <button key={th} aria-pressed={prefs.theme === th} onClick={() => p.onPrefsChange({ theme: th })}
-                className={`h-16 rounded-2xl border font-serif text-base ${prefs.theme === th ? "border-transparent ring-2 ring-accent" : "border-line"}`}
+                className={`h-16 rounded-2xl border font-serif text-base ${prefs.theme === th ? "border-transparent ring-2 ring-soft" : "border-line"}`}
                 style={{ background: th === "paper" ? "#EFE6D5" : th === "sepia" ? "#E7D8BE" : "#1c1a17", color: th === "dark" ? "#E7DDCC" : "#1A1612" }}>
                 {th === "paper" ? "Paper" : th === "sepia" ? "Sepia" : "Dark"}
               </button>
@@ -438,7 +438,7 @@ export function PairingDrawer(p: PairingDrawerProps) {
                   {wrapped.activity14.map((n, i) => {
                     const max = Math.max(1, ...wrapped.activity14);
                     return (
-                      <div key={i} title={`${n} entries`} className="flex-1 rounded-t bg-accent/70" style={{ height: `${Math.max(4, Math.round((n / max) * 100))}%` }} />
+                      <div key={i} title={`${n} entries`} className="flex-1 rounded-t bg-ink/70" style={{ height: `${Math.max(4, Math.round((n / max) * 100))}%` }} />
                     );
                   })}
                 </div>
@@ -495,8 +495,8 @@ export function FindDrawer(p: FindDrawerProps) {
         <label className="grid gap-1.5">
           <span className="font-mono text-label uppercase tracking-caption text-muted">Text to find</span>
           <div className="flex gap-2">
-            <input autoFocus className="min-w-0 flex-1 rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Word or phrase" />
-            <button type="submit" className="flex items-center gap-1.5 rounded-full border border-accent bg-accent px-4 py-2 font-serif text-sm font-semibold text-on-accent transition-transform hover:bg-accent-hover active:scale-95"><MagnifyingGlassIcon size={15} />Find</button>
+            <input autoFocus className="min-w-0 flex-1 rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-soft" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Word or phrase" />
+            <button type="submit" className="flex items-center gap-1.5 rounded-full border border-ink bg-ink px-4 py-2 font-serif text-sm font-semibold text-canvas transition-transform hover:bg-soft active:scale-95"><MagnifyingGlassIcon size={15} />Find</button>
           </div>
         </label>
         {(p.searching || p.progress) && <div className="mt-2 font-mono text-label text-muted">{p.progress}</div>}
@@ -544,7 +544,7 @@ export function HighlightsDrawer(p: HighlightsDrawerProps) {
               {it.rec.note && <span className="mt-0.5 block text-xs italic text-soft">{it.rec.note}</span>}
               <span className="mt-1 block font-mono text-label text-muted">{it.label}{it.rec.createdAt ? ` · ${fmtWhen(it.rec.createdAt)}` : ""}</span>
             </button>
-            <button aria-label="Delete highlight" title="Delete highlight" onClick={() => p.onDelete(it.rec)} className="flex items-center px-2 py-2 text-muted transition-transform hover:text-accent active:scale-90"><TrashIcon size={16} /></button>
+            <button aria-label="Delete highlight" title="Delete highlight" onClick={() => p.onDelete(it.rec)} className="flex items-center px-2 py-2 text-muted transition-transform hover:text-soft active:scale-90"><TrashIcon size={16} /></button>
           </div>
         ))}
       </div>
@@ -578,7 +578,7 @@ export function LibrarySearchDrawer(p: LibrarySearchDrawerProps) {
       <div className="border-b border-line p-4">
         <label className="grid gap-1.5">
           <span className="font-mono text-label uppercase tracking-caption text-muted">Chapter title across your library</span>
-          <input autoFocus className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Chapter title, e.g. 2703" />
+          <input autoFocus className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-soft" value={p.query} onChange={(e) => p.onQueryChange(e.target.value)} placeholder="Chapter title, e.g. 2703" />
         </label>
         <p className="mt-2 text-xs leading-5 text-muted">Matches chapter titles in every EPUB in the library. Selecting a result opens that book at the chapter.</p>
       </div>

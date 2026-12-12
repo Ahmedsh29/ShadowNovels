@@ -93,8 +93,8 @@ fun AboutSheet(
     val infiniteTransition = rememberInfiniteTransition(label = "spatial_glow")
     
     // Dynamic color shift based on mode
-    val blobColor1 = if (isAwakened) Color(0x66FFD700) else Color(0x339C27B0) // Gold vs Purple
-    val blobColor2 = if (isAwakened) Color(0x55FF5722) else Color(0x3300E676) // Red-Orange vs Green
+    val blobColor1 = if (isAwakened) Color(0x66D7CABB) else Color(0x339C27B0) // Bone-soft vs Purple
+    val blobColor2 = if (isAwakened) Color(0x55EFE6D5) else Color(0x3300E676) // Bone vs Green
 
     val blob1X by infiniteTransition.animateFloat(
         initialValue = -50f,
@@ -218,8 +218,8 @@ fun AboutSheet(
                                 radius = (5..14).random().toFloat(),
                                 alpha = 1f,
                                 color = when ((0..3).random()) {
-                                    0 -> Color(0xFFFFD700) // Gold
-                                    1 -> Color(0xFFFF5722) // Orange-Red
+                                    0 -> Color(0xFFD7CABB) // Bone-soft
+                                    1 -> Color(0xFFEFE6D5) // Bone
                                     2 -> Color(0xFF00E676) // Neon Green
                                     else -> Color(0xFF9C27B0) // Deep Purple
                                 },

@@ -81,11 +81,11 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
                     <span className="block truncate font-serif text-base font-semibold leading-snug">{label}</span>
                     {b.author && <span className="mt-0.5 block truncate font-serif text-sm italic text-muted">{b.author}</span>}
                     <span className="mt-1 block font-mono text-label uppercase tracking-caption text-muted">{recMeta(b.rec)}{b.rec ? "" : ""}</span>
-                    <span className="mt-2 block h-[2px] overflow-hidden rounded bg-track"><span className="block h-full bg-accent" style={{ width: `${pctValue(b.rec)}%` }} /></span>
+                    <span className="mt-2 block h-[2px] overflow-hidden rounded bg-track"><span className="block h-full bg-ink" style={{ width: `${pctValue(b.rec)}%` }} /></span>
                   </span>
                 </button>
-                <button aria-pressed={starred} data-rail-hide="1" aria-label={starred ? `Remove bookmark from ${label}` : `Bookmark ${label}`} title={starred ? "Bookmarked" : "Bookmark"} onClick={() => p.onToggleBookmark(b)} className={`sb-full flex items-center px-1 transition-all focus-visible:opacity-100 group-hover:opacity-100 active:scale-90 ${starred ? "text-accent" : "text-muted opacity-0 hover:text-soft"}`}><BookmarkIcon size={17} weight={starred ? "fill" : "regular"} /></button>
-                <button data-rail-hide="1" aria-label={`Delete ${label}`} title="Delete book" onClick={() => p.onDeleteRequest(b.id)} className="sb-full flex items-center px-1 text-muted opacity-0 transition-all hover:text-accent focus-visible:opacity-100 group-hover:opacity-100 active:scale-90"><TrashIcon size={16} /></button>
+                <button aria-pressed={starred} data-rail-hide="1" aria-label={starred ? `Remove bookmark from ${label}` : `Bookmark ${label}`} title={starred ? "Bookmarked" : "Bookmark"} onClick={() => p.onToggleBookmark(b)} className={`sb-full flex items-center px-1 transition-all focus-visible:opacity-100 group-hover:opacity-100 active:scale-90 ${starred ? "text-soft" : "text-muted opacity-0 hover:text-soft"}`}><BookmarkIcon size={17} weight={starred ? "fill" : "regular"} /></button>
+                <button data-rail-hide="1" aria-label={`Delete ${label}`} title="Delete book" onClick={() => p.onDeleteRequest(b.id)} className="sb-full flex items-center px-1 text-muted opacity-0 transition-all hover:text-soft focus-visible:opacity-100 group-hover:opacity-100 active:scale-90"><TrashIcon size={16} /></button>
               </div>
               {p.confirmDeleteId === b.id && (
                 <div className="sb-full flex items-center gap-2 px-3 pb-3 font-mono text-xs">
@@ -115,14 +115,14 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
               </span>
             )}
             {pct >= 99 && <span className="absolute right-1.5 top-1.5 rounded-full bg-accent px-2 py-0.5 font-mono text-label uppercase tracking-wide text-surface">Finished</span>}
-            <span className="absolute inset-x-0 bottom-0 block h-1 bg-track"><span className="block h-full bg-accent" style={{ width: `${pct}%` }} /></span>
+            <span className="absolute inset-x-0 bottom-0 block h-1 bg-track"><span className="block h-full bg-ink" style={{ width: `${pct}%` }} /></span>
           </span>
           <span className="mt-1.5 block line-clamp-2 font-serif text-sm font-semibold leading-tight">{label}</span>
           {b.author && <span className="block truncate font-serif text-xs italic text-muted">{b.author}</span>}
           <span className="block font-mono text-label uppercase tracking-caption text-muted">{recMeta(b.rec)}</span>
         </button>
-        <button aria-pressed={starred} aria-label={starred ? `Remove bookmark from ${label}` : `Bookmark ${label}`} title={starred ? "Bookmarked" : "Bookmark"} onClick={() => p.onToggleBookmark(b)} className={`absolute right-2.5 top-2.5 rounded-full bg-panel/80 p-1 transition-all hover:opacity-100 active:scale-90 ${starred ? "text-accent" : "text-muted opacity-0 group-hover:opacity-100"}`}><BookmarkIcon size={16} weight={starred ? "fill" : "regular"} /></button>
-        <button aria-label={`Delete ${label}`} title="Delete book" onClick={() => p.onDeleteRequest(b.id)} className="absolute left-2.5 top-2.5 rounded-full bg-panel/80 p-1 text-muted opacity-0 transition-all hover:text-accent focus-visible:opacity-100 group-hover:opacity-100 active:scale-90"><TrashIcon size={15} /></button>
+        <button aria-pressed={starred} aria-label={starred ? `Remove bookmark from ${label}` : `Bookmark ${label}`} title={starred ? "Bookmarked" : "Bookmark"} onClick={() => p.onToggleBookmark(b)} className={`absolute right-2.5 top-2.5 rounded-full bg-panel/80 p-1 transition-all hover:opacity-100 active:scale-90 ${starred ? "text-soft" : "text-muted opacity-0 group-hover:opacity-100"}`}><BookmarkIcon size={16} weight={starred ? "fill" : "regular"} /></button>
+        <button aria-label={`Delete ${label}`} title="Delete book" onClick={() => p.onDeleteRequest(b.id)} className="absolute left-2.5 top-2.5 rounded-full bg-panel/80 p-1 text-muted opacity-0 transition-all hover:text-soft focus-visible:opacity-100 group-hover:opacity-100 active:scale-90"><TrashIcon size={15} /></button>
         {p.confirmDeleteId === b.id && (
           <div className="sb-full flex items-center gap-2 px-1 pb-1 pt-2 font-mono text-xs">
             <span className="text-danger-ink">Delete permanently?</span>
@@ -242,13 +242,13 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
       <div className="sb-full grid gap-3 border-b border-line p-4">
         <label className="grid gap-1.5">
           <span className="flex items-center gap-1.5 font-mono text-label uppercase tracking-caption text-muted"><MagnifyingGlassIcon size={13} />Search</span>
-          <input ref={p.searchInputRef} className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-accent-dim" value={p.search} onChange={(e) => p.onSearchChange(e.target.value)} placeholder="Title or author" />
+          <input ref={p.searchInputRef} className="rounded-xl border border-line bg-well px-3.5 py-2.5 font-serif text-base italic outline-none placeholder:italic focus:border-soft" value={p.search} onChange={(e) => p.onSearchChange(e.target.value)} placeholder="Title or author" />
         </label>
         <div className="grid grid-cols-[1fr_auto] items-end gap-2">
           <label className="grid gap-1.5">
             <span className="font-mono text-label uppercase tracking-caption text-muted">Sort</span>
             <span className="relative block">
-              <select className="h-11 w-full appearance-none rounded-full border border-line bg-well pl-3.5 pr-9 font-serif text-sm text-ink outline-none transition-colors hover:border-accent-dim focus:border-accent-dim" value={p.sort} onChange={(e) => p.onSortChange(e.target.value as SortMode)}>
+              <select className="h-11 w-full appearance-none rounded-full border border-line bg-well pl-3.5 pr-9 font-serif text-sm text-ink outline-none transition-colors hover:border-soft focus:border-soft" value={p.sort} onChange={(e) => p.onSortChange(e.target.value as SortMode)}>
                 <option value="recent">Recently read</option><option value="title">Title</option><option value="progress">Progress</option>
               </select>
               <CaretDownIcon aria-hidden="true" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted" />
@@ -308,7 +308,7 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
           onDoubleClick={() => p.onSidebarWidthChange(SIDEBAR_WIDTH_DEFAULT)}
           onKeyDown={onResizeKeyDown}
         >
-          <span aria-hidden="true" className={`absolute inset-y-0 right-[3px] w-[3px] rounded-full transition-colors ${dragging ? "bg-accent" : "bg-transparent group-hover:bg-accent-dim group-focus-visible:bg-accent"}`} />
+          <span aria-hidden="true" className={`absolute inset-y-0 right-[3px] w-[3px] rounded-full transition-colors ${dragging ? "bg-ink" : "bg-transparent group-hover:bg-soft group-focus-visible:bg-ink"}`} />
         </div>
       )}
     </aside>

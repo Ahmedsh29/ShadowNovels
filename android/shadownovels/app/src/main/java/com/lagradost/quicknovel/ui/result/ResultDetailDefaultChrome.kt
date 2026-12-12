@@ -79,7 +79,7 @@ internal fun DefaultTabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.primary)
+    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.onBackground)
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))

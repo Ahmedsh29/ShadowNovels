@@ -139,7 +139,7 @@ fun WizardScreen(
                 key = { tag -> tag.name }
             ) { tag ->
                 val isSelected = selectedTags.contains(tag)
-                val primaryColor = MaterialTheme.colorScheme.primary
+                val primaryColor = MaterialTheme.colorScheme.onBackground
                 
                 // Premium theme-adaptive chip text color
                 val isPrimaryLight = remember(primaryColor) {
@@ -163,7 +163,7 @@ fun WizardScreen(
         }
 
         // Dynamically compute luminance to ensure premium text contrast (black vs white text on primary background)
-        val primaryColor = MaterialTheme.colorScheme.primary
+        val primaryColor = MaterialTheme.colorScheme.onBackground
         val isPrimaryLight = remember(primaryColor) {
             (0.299f * primaryColor.red + 0.587f * primaryColor.green + 0.114f * primaryColor.blue) > 0.5f
         }
@@ -178,7 +178,7 @@ fun WizardScreen(
             shape = RoundedCornerShape(25.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = primaryColor,
-                contentColor = if (isPrimaryLight) Color.Black else MaterialTheme.colorScheme.onPrimary
+                contentColor = if (isPrimaryLight) Color.Black else MaterialTheme.colorScheme.background
             )
         ) {
             Text(
@@ -235,7 +235,7 @@ fun RecommendationsContent(
         if (isLoading && groups.isEmpty()) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground)
                 }
             }
         } else {
@@ -399,7 +399,7 @@ fun GlassTagChip(
     }
 
     val textColor = if (selected) {
-        if (isPrimaryLight) Color.Black else MaterialTheme.colorScheme.onPrimary
+        if (isPrimaryLight) Color.Black else MaterialTheme.colorScheme.background
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
     }

@@ -117,7 +117,7 @@ fun NovelTabScreen(
             if (!isSynopsisExpanded && !res.synopsis.isNullOrEmpty()) {
                 Text(
                     text = "Read More",
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.End)
@@ -210,11 +210,11 @@ fun NovelTabScreen(
                     unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                     focusedContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f),
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = if (readState == ReadType.DROPPED) Color.Red else MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    focusedBorderColor = if (readState == ReadType.DROPPED) Color.Red else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                     unfocusedBorderColor = if (readState == ReadType.DROPPED) Color.Red else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                    focusedLabelColor = if (readState == ReadType.DROPPED) Color.Red else MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = if (readState == ReadType.DROPPED) Color.Red else MaterialTheme.colorScheme.onSurfaceVariant,
                     unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-                    cursorColor = MaterialTheme.colorScheme.primary
+                    cursorColor = MaterialTheme.colorScheme.onBackground
                 ),
                 maxLines = 5
             )
@@ -231,7 +231,7 @@ fun NovelTabScreen(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_baseline_autorenew_24),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
                 Column(modifier = Modifier.weight(1f)) {
@@ -251,8 +251,8 @@ fun NovelTabScreen(
                     checked = isSyncEnabled,
                     onCheckedChange = { viewModel.toggleSyncEnabled() },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.primary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                        checkedThumbColor = MaterialTheme.colorScheme.onBackground,
+                        checkedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
                     )
                 )
             }
@@ -279,7 +279,7 @@ fun NovelTabScreen(
                         )
                         Text(
                             text = "${state.progress} / ${state.total} Chapters",
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -299,8 +299,8 @@ fun NovelTabScreen(
                                 .background(
                                     brush = Brush.horizontalGradient(
                                         colors = listOf(
-                                            MaterialTheme.colorScheme.primary,
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                                            MaterialTheme.colorScheme.onBackground,
+                                            MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
                                         )
                                     ),
                                     shape = RoundedCornerShape(3.dp)
@@ -320,9 +320,9 @@ fun NovelTabScreen(
                         onClick = { viewModel.readEpub() },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(28.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
                         Row(
@@ -359,8 +359,8 @@ fun NovelTabScreen(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = MaterialTheme.colorScheme.onBackground,
+                        contentColor = MaterialTheme.colorScheme.background
                     ),
                     elevation = ButtonDefaults.buttonElevation(
                         defaultElevation = 2.dp,
@@ -395,7 +395,7 @@ fun StatItem(icon: Int, text: String, label: String, modifier: Modifier = Modifi
             Icon(
                 painter = painterResource(id = icon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
             Text(

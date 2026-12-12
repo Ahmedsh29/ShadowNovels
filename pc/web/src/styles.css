@@ -68,11 +68,11 @@ code, kbd, pre, .font-mono { font-family: ui-monospace, "SFMono-Regular", Menlo,
 
 input[type="range"] {
   width: 100%;
-  accent-color: var(--accent);
+  accent-color: var(--color-soft);
   cursor: pointer;
 }
 
-input[type="checkbox"] { accent-color: var(--accent); }
+input[type="checkbox"] { accent-color: var(--color-soft); }
 
 .epub-container { background: transparent; }
 .viewer-loading {
@@ -150,7 +150,7 @@ a:focus-visible {
 /* Settled stamp (already finished on open, or reduced-motion): same tilt, no press. */
 .stamp-settled { transform: rotate(-6deg); }
 
-::selection { background: var(--color-accent); color: var(--color-on-accent); }
+::selection { background: var(--color-ink); color: var(--color-on-accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-drawer-in, .anim-drawer-out, .anim-menu-in, .anim-pop-in, .anim-stamp-in { animation: none; }

@@ -211,7 +211,7 @@ fun ResultDetailDefaultScreen(
 
                                         // ── Stacked CTA buttons ───────────────
                                         // Continue reading pill
-                                        val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.primary)
+                                        val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.onBackground)
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -254,9 +254,7 @@ fun ResultDetailDefaultScreen(
                                                     MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f)
                                                 ),
                                                 colors = ButtonDefaults.outlinedButtonColors(
-                                                    contentColor = if (hasBookmark)
-                                                        MaterialTheme.colorScheme.primary
-                                                    else MaterialTheme.colorScheme.onSurface
+                                                    contentColor = MaterialTheme.colorScheme.onSurface
                                                 )
                                             ) {
                                                 Icon(
@@ -286,7 +284,7 @@ fun ResultDetailDefaultScreen(
                                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                                 if (id == currentStateId) {
                                                                     Text("✓ ",
-                                                                        color = MaterialTheme.colorScheme.primary,
+                                                                        color = MaterialTheme.colorScheme.onSurface,
                                                                         fontWeight = FontWeight.Bold)
                                                                 }
                                                                 Text(label)

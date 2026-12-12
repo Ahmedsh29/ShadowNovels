@@ -279,7 +279,7 @@ fun ResultDetailModernScreen(
                                 icon = {
                                     Icon(Icons.Default.Public, null,
                                         Modifier.size(13.dp),
-                                        tint = MaterialTheme.colorScheme.primary)
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 },
                                 text = apiName
                             )
@@ -300,7 +300,7 @@ fun ResultDetailModernScreen(
                                             painter = painterResource(R.drawable.ic_baseline_list_24),
                                             contentDescription = null,
                                             modifier = Modifier.size(13.dp),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     },
                                     text = "$chapterCount ch"

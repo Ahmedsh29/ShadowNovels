@@ -111,7 +111,7 @@ object ComposeDialogHelper {
                     TextButton(
                         onClick = onNegativeClick,
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.secondary
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
                         Text(
@@ -127,7 +127,7 @@ object ComposeDialogHelper {
                     TextButton(
                         onClick = onPositiveClick,
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.secondary
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     ) {
                         Text(
@@ -188,7 +188,7 @@ object ComposeDialogHelper {
                                     checked = doNotShowAgain,
                                     onCheckedChange = { doNotShowAgain = it },
                                     colors = CheckboxDefaults.colors(
-                                        checkedColor = MaterialTheme.colorScheme.secondary,
+                                        checkedColor = MaterialTheme.colorScheme.onBackground,
                                         uncheckedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                     )
                                 )

@@ -277,15 +277,15 @@ fun CompactCardItem(
                 Spacer(modifier = Modifier.height(4.dp))
                 val badgeColor = when (card.state) {
                     DownloadState.IsDownloading -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-                    DownloadState.IsPaused, DownloadState.IsStopped -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)
-                    DownloadState.IsDone -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)
+                    DownloadState.IsPaused, DownloadState.IsStopped -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
+                    DownloadState.IsDone -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                 }
 
                 val textTint = when (card.state) {
                     DownloadState.IsDownloading -> MaterialTheme.colorScheme.onSurfaceVariant
-                    DownloadState.IsPaused, DownloadState.IsStopped -> MaterialTheme.colorScheme.secondary
-                    DownloadState.IsDone -> MaterialTheme.colorScheme.secondary
+                    DownloadState.IsPaused, DownloadState.IsStopped -> MaterialTheme.colorScheme.onSurfaceVariant
+                    DownloadState.IsDone -> MaterialTheme.colorScheme.onSurfaceVariant
                     else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f)
                 }
 
@@ -329,7 +329,7 @@ fun CompactCardItem(
                     modifier = Modifier
                         .fillMaxWidth(0.85f)
                         .height(2.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                     trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                 )
             }
@@ -344,7 +344,7 @@ fun CompactCardItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp),
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = MaterialTheme.colorScheme.onBackground,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     } else {
@@ -354,7 +354,7 @@ fun CompactCardItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp),
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = MaterialTheme.colorScheme.onBackground,
                             trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }

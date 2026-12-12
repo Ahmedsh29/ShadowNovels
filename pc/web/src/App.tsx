@@ -48,9 +48,9 @@ const FONT_STACKS: Record<string, string> = {
 function applyTheme(rendition: Rendition | null, prefs: ReaderPrefs) {
   if (!rendition) return;
   const themes = {
-    paper: { bg: "#EFE6D5", fg: "#1A1612", link: "#B84520" },
-    sepia: { bg: "#E7D8BE", fg: "#2A2118", link: "#8E3D24" },
-    dark: { bg: "#171513", fg: "#E7DDCC", link: "#F08A67" },
+    paper: { bg: "#EFE6D5", fg: "#1A1612", link: "#6E6353" },
+    sepia: { bg: "#E7D8BE", fg: "#2A2118", link: "#7A6248" },
+    dark: { bg: "#171513", fg: "#E7DDCC", link: "#A89E8E" },
   } as const;
   const t = themes[prefs.theme];
   const fontStack = FONT_STACKS[prefs.fontFamily] || '"ShadowCustom","Iowan Old Style",Palatino,Georgia,serif';
@@ -559,7 +559,7 @@ export function App() {
       if (!range) return;
       const span = doc.createElement("span");
       span.className = "tts-hl";
-      span.style.background = "rgba(245, 197, 24, 0.35)";
+      span.style.background = "rgba(140, 130, 115, 0.45)";
       span.style.borderRadius = "3px";
       // surroundContents throws on partial overlaps; fall back to per-node wrap.
       try {
@@ -594,7 +594,7 @@ export function App() {
           if (seg && seg !== after) {
             const s2 = doc.createElement("span");
             s2.className = "tts-hl";
-            s2.style.background = "rgba(245, 197, 24, 0.35)";
+            s2.style.background = "rgba(140, 130, 115, 0.45)";
             s2.style.borderRadius = "3px";
             seg.parentNode?.replaceChild(s2, seg);
             s2.appendChild(seg);
@@ -1364,7 +1364,7 @@ export function App() {
               onPointerMove={(e) => { if (scrubbingRef.current) scrubTo(e.clientX, e.currentTarget); }}
               onPointerUp={() => { scrubbingRef.current = false; }}
               onPointerCancel={() => { scrubbingRef.current = false; }}>
-              <div className="h-[3px] overflow-hidden rounded bg-track-deep"><div className="h-full bg-gradient-to-r from-accent-deep to-accent" style={{ width: `${pct}%` }} /></div>
+              <div className="h-[3px] overflow-hidden rounded bg-track-deep"><div className="h-full bg-ink" style={{ width: `${pct}%` }} /></div>
             </div>
           </div>
 
@@ -1397,7 +1397,7 @@ export function App() {
               {!current && !loadingBook && (
                 <div className="mx-auto max-w-xl px-6 py-16 text-center text-muted">
                   <div className="font-serif text-5xl font-bold text-ink">ShadowNovels</div>
-                  <div className="mx-auto my-5 h-[3px] w-20 bg-accent" />
+                  <div className="mx-auto my-5 h-[3px] w-20 bg-line" />
                   <p className="text-lg text-ink">Your local shelf, on the big screen.</p>
                   <p className="mt-3 leading-7">Pick an EPUB from the library. Progress saves locally and syncs live with your phone over LAN.</p>
                   <p className="mt-3 font-mono text-xs">Tip: use ← / → to turn pages.</p>
@@ -1455,7 +1455,7 @@ export function App() {
               <div className="line-clamp-2 text-sm text-soft">“{pendingSel.text}”</div>
               <div className="mt-2 flex gap-2">
                 <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Note (optional)" className="min-w-0 flex-1 rounded border border-line bg-well px-3 py-2 text-sm text-ink" onKeyDown={(e) => { if (e.key === "Enter") void savePendingHighlight(); }} />
-                <button className="flex items-center gap-1.5 rounded-full border border-accent bg-accent px-4 py-2 font-serif text-sm font-semibold text-on-accent transition-transform hover:bg-accent-hover active:scale-95" onClick={() => void savePendingHighlight()}><HighlighterIcon size={15} />Highlight</button>
+                <button className="flex items-center gap-1.5 rounded-full border border-ink bg-ink px-4 py-2 font-serif text-sm font-semibold text-canvas transition-transform hover:bg-soft active:scale-95" onClick={() => void savePendingHighlight()}><HighlighterIcon size={15} />Highlight</button>
                 <button className="flex items-center gap-1.5 rounded-full border border-line px-4 py-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => setPendingSel(null)}><XIcon size={14} />Cancel</button>
               </div>
             </div>
@@ -1468,7 +1468,7 @@ export function App() {
           <input ref={uploadInputRef} type="file" multiple accept=".epub,application/epub+zip" className="hidden" onChange={(e) => { void onUploadFiles(e.target.files); e.currentTarget.value = ""; }} />
 
           {dragActive && (
-            <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded border-2 border-dashed border-accent bg-panel/85">
+            <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded border-2 border-dashed border-soft bg-panel/85">
               <div className="text-center">
                 <div className="font-serif text-2xl font-bold">Drop EPUBs to add them</div>
                 <div className="mt-1 font-mono text-xs text-muted">They’ll appear in your library as soon as the upload finishes.</div>
