@@ -29,8 +29,11 @@ import mimetypes
 import os
 import posixpath
 import re
+import shutil
 import socket
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http import HTTPStatus
@@ -357,6 +360,26 @@ def _opds_root_xml(base: str, token_qs: str) -> bytes:
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
+EDGE_VOICES = [
+    "en-US-AriaNeural",
+    "en-US-GuyNeural",
+    "en-US-JennyNeural",
+    "en-GB-SoniaNeural",
+    "en-GB-RyanNeural",
+    "en-AU-NatashaNeural",
+]
+
+
+def _edge_tts_bin() -> str | None:
+    """edge-tts CLI for neural read-aloud (spec #110 follow-up): PATH first,
+    then the documented venv install at ~/.local/share/edge-tts-venv."""
+    found = shutil.which("edge-tts")
+    if found:
+        return found
+    venv_bin = Path.home() / ".local/share/edge-tts-venv/bin/edge-tts"
+    return str(venv_bin) if venv_bin.exists() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     library: Path = LIB_DEFAULT
     token: str = ""
@@ -510,6 +533,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.OK, {"fonts": list_fonts(self.library)})
         if path == "/api/stats":
             return self._json(HTTPStatus.OK, {"stats": load_stats(self.library)})
+        if path == "/api/tts/status":
+            return self._json(HTTPStatus.OK, {"available": _edge_tts_bin() is not None, "voices": EDGE_VOICES})
         if path.startswith("/api/fonts/"):
             name = path.removeprefix("/api/fonts/")
             if "/" in name or "\\" in name or Path(name).suffix.lower() not in FONT_TYPES:
@@ -691,6 +716,41 @@ class Handler(BaseHTTPRequestHandler):
             with _lock:
                 save_stats(self.library, incoming)
             return self._json(HTTPStatus.OK, {"ok": True})
+        if path == "/api/tts/synthesize":
+            try:
+                incoming = self._read_json()
+            except Exception as e:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
+            text = incoming.get("text") if isinstance(incoming, dict) else None
+            voice = incoming.get("voice") if isinstance(incoming, dict) else None
+            rate = incoming.get("rate") if isinstance(incoming, dict) else None
+            if not isinstance(text, str) or not text.strip() or len(text) > 2000:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "text must be 1..2000 chars"})
+            if voice is None:
+                voice = EDGE_VOICES[0]
+            if voice not in EDGE_VOICES:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "unknown voice"})
+            try:
+                rate_pct = max(-50, min(100, int(rate))) if rate is not None else 0
+            except Exception:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": "bad rate"})
+            binary = _edge_tts_bin()
+            if not binary:
+                return self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "edge-tts not installed on the PC"})
+            try:
+                with tempfile.TemporaryDirectory() as td:
+                    out = os.path.join(td, "line.mp3")
+                    proc = subprocess.run(
+                        [binary, "--voice", voice, f"--rate={rate_pct:+d}%", "--text", text, "--write-media", out],
+                        capture_output=True, timeout=30,
+                    )
+                    if proc.returncode != 0 or not os.path.exists(out):
+                        return self._json(HTTPStatus.BAD_GATEWAY, {"error": "synthesis failed"})
+                    with open(out, "rb") as fh:
+                        data = fh.read()
+            except Exception:
+                return self._json(HTTPStatus.BAD_GATEWAY, {"error": "synthesis failed"})
+            return self._send(HTTPStatus.OK, data, "audio/mpeg")
         if path == "/api/highlights":
             try:
                 incoming = self._read_json()

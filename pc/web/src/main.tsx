@@ -98,6 +98,16 @@ export const api = {
     }).then((r) => asJson<ProgressPayload>(r)),
   highlights: () => fetchAuth("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
   stats: () => fetchAuth("/api/stats").then((r) => asJson<{ stats: StatsSnapshot }>(r)),
+  ttsStatus: () => fetchAuth("/api/tts/status").then((r) => asJson<{ available: boolean; voices: string[] }>(r)),
+  synthesize: async (text: string, voice: string, ratePct: number): Promise<Blob> => {
+    const r = await fetchAuth("/api/tts/synthesize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice, rate: ratePct }),
+    });
+    if (!r.ok) throw new Error("synthesis failed");
+    return r.blob();
+  },
   saveHighlights: (records: HighlightRec[]) =>
     fetchAuth("/api/highlights", {
       method: "POST",
