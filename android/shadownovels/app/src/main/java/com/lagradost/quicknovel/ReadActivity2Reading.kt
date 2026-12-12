@@ -329,6 +329,11 @@ internal fun ReadActivity2.scrollToDesired() {
         cachedChapter.indexOfFirst { display -> display.index == desired.index && display.innerIndex == desired.innerIndex }
     if (adapterPosition == -1) return
 
+    // Restore/concealed scrolls must not stamp READ_AT (see ViewModel flag).
+    if (shadowPositionPending) {
+        viewModel.suppressScrollStampsUntilMs = System.currentTimeMillis() + 2500L
+    }
+
     //val offset = 7.toPx
     textLayoutManager.scrollToPositionWithOffset(adapterPosition, 1)
 

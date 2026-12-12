@@ -339,7 +339,7 @@ internal fun ReadActivityViewModel.init(intent: Intent?, context: ReadActivity2)
             val innerIndex = innerCharToIndex(currentIndex, char) ?: 0
 
             // don't update as you want to seek on update
-            changeIndex(ScrollIndex(currentIndex, innerIndex, char))
+            changeIndex(ScrollIndex(currentIndex, innerIndex, char), stampReadAt = false)
 
             // notify once because initial load is 3 chapters I don't care about 10 notifications when the user cant see it
             updateReadArea(seekToDesired = true)

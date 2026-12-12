@@ -143,7 +143,11 @@ internal fun ReadActivityViewModel.chapterCharLength(index: Int): Int? {
 
 /** sets the metadata and global vars used as well as keys */
 
-internal fun ReadActivityViewModel.changeIndex(scrollIndex: ScrollIndex, alsoTitle: Boolean = true) {
+internal fun ReadActivityViewModel.changeIndex(
+    scrollIndex: ScrollIndex,
+    alsoTitle: Boolean = true,
+    stampReadAt: Boolean = true,
+) {
     if (alsoTitle) {
         // Titles load async; on re-entry the scroll listener can fire during the
         // first layout (restored position) before they arrive.
@@ -158,7 +162,8 @@ internal fun ReadActivityViewModel.changeIndex(scrollIndex: ScrollIndex, alsoTit
     lastChangeIndex = scrollIndex
     if (System.currentTimeMillis() > lastScrollMs + 200L) {
         lastScrollMs = System.currentTimeMillis()
-        setScrollKeys(scrollIndex)
+        val stampsSuppressed = System.currentTimeMillis() < suppressScrollStampsUntilMs
+        setScrollKeys(scrollIndex, stampReadAt = stampReadAt && !stampsSuppressed)
     }
 }
 
@@ -188,8 +193,11 @@ internal fun ReadActivityViewModel.setScrollKeys(scrollIndex: ScrollIndex, stamp
 }
 
 
-internal fun ReadActivityViewModel.scrollToDesired(scrollIndex: ScrollIndex) {
-    changeIndex(scrollIndex)
+internal fun ReadActivityViewModel.scrollToDesired(scrollIndex: ScrollIndex, stampReadAt: Boolean = true) {
+    if (!stampReadAt) {
+        suppressScrollStampsUntilMs = System.currentTimeMillis() + 2500L
+    }
+    changeIndex(scrollIndex, stampReadAt = stampReadAt)
     updateReadArea(seekToDesired = true)
 }
 
