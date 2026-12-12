@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
 import "./styles.css";
 
-export type Book = { name: string; id: string; size: number; mtimeMs: number; title?: string | null; author?: string | null; hasCover?: boolean };
+export type Book = { name: string; id: string; size: number; mtimeMs: number; title?: string | null; author?: string | null; hasCover?: boolean; chapters?: number };
 export type BookmarkRec = { id: string; name: string; bookmarkType: number; updatedAt?: number; device?: string };
 export type BookmarksPayload = { version: number; books: Record<string, BookmarkRec> };
 export type ChapterHit = { name: string; id: string; bookTitle: string; chapter: string; href: string };
@@ -97,6 +97,7 @@ export const api = {
       body: JSON.stringify({ book }),
     }).then((r) => asJson<ProgressPayload>(r)),
   highlights: () => fetchAuth("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
+  stats: () => fetchAuth("/api/stats").then((r) => asJson<{ stats: StatsSnapshot }>(r)),
   saveHighlights: (records: HighlightRec[]) =>
     fetchAuth("/api/highlights", {
       method: "POST",
@@ -348,22 +349,88 @@ export function pickBestUrl(info?: InfoResponse): string {
   return nonLocal || urls[0] || window.location.origin;
 }
 
-export type SortMode = "recent" | "title" | "progress";
-export type ShelfFilter = "all" | "reading" | "finished" | "notstarted" | "bookmarked";
-export function sortBooks(books: Book[], progress: Record<string, ProgressRec>, q: string, mode: SortMode, filter: ShelfFilter = "all", bookmarks?: Record<string, BookmarkRec>): Array<Book & { rec?: ProgressRec }> {
+export type SortMode = "recent" | "title" | "progress" | "longest" | "highlighted";
+export type ShelfFilter = "all" | "reading" | "finished" | "notstarted" | "bookmarked" | "recentfinished" | "onhold" | "plan";
+export function sortBooks(books: Book[], progress: Record<string, ProgressRec>, q: string, mode: SortMode, filter: ShelfFilter = "all", bookmarks?: Record<string, BookmarkRec>, highlightCounts?: Record<string, number>): Array<Book & { rec?: ProgressRec }> {
   const query = q.trim().toLowerCase();
   let items = books.map((b) => ({ ...b, rec: progress[b.id] }));
   if (query) items = items.filter((b) => bookLabel(b.name).toLowerCase().includes(query) || b.name.toLowerCase().includes(query) || (b.title || "").toLowerCase().includes(query) || (b.author || "").toLowerCase().includes(query));
   if (filter === "reading") items = items.filter((b) => { const p = pctValue(b.rec); return p > 0 && p < 100; });
   else if (filter === "finished") items = items.filter((b) => pctValue(b.rec) >= 100);
+  else if (filter === "recentfinished") items = items.filter((b) => pctValue(b.rec) >= 100);
   else if (filter === "notstarted") items = items.filter((b) => !b.rec || pctValue(b.rec) === 0);
   else if (filter === "bookmarked") items = items.filter((b) => Boolean(bookmarks?.[b.id]?.bookmarkType));
+  else if (filter === "onhold") items = items.filter((b) => bookmarks?.[b.id]?.bookmarkType === 4);
+  else if (filter === "plan") items = items.filter((b) => bookmarks?.[b.id]?.bookmarkType === 1);
   items.sort((a, b) => {
+    if (filter === "recentfinished") return (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0);
     if (mode === "title") return bookLabel(a.name).localeCompare(bookLabel(b.name));
     if (mode === "progress") return pctValue(b.rec) - pctValue(a.rec) || (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0);
+    if (mode === "longest") return (b.chapters || 0) - (a.chapters || 0) || bookLabel(a.name).localeCompare(bookLabel(b.name));
+    if (mode === "highlighted") return (highlightCounts?.[b.id] || 0) - (highlightCounts?.[a.id] || 0) || (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0);
     return (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0) || bookLabel(a.name).localeCompare(bookLabel(b.name));
   });
   return items;
+}
+
+/** Phone reading-stats snapshot synced via /api/stats (spec #110). */
+export type StatsSnapshot = {
+  totalMs?: number;
+  totalChapters?: number;
+  currentStreak?: number;
+  bestStreak?: number;
+  todayMinutes?: number;
+  weekMinutes?: number;
+  monthMinutes?: number;
+  weekHeightsMs?: number[];
+  dailyGoalMin?: number;
+  weeklyGoalMin?: number;
+  customizations?: number;
+  midnightOil?: number;
+  updatedAt?: number;
+};
+
+export type StatsView = {
+  level: number;
+  levelTitle: string;
+  levelProgress: number;
+  progressHours: number;
+  totalHours: number;
+  streak: number;
+  bestStreak: number;
+  chapters: number;
+  paceMinutes: number;
+  todayMinutes: number;
+  weekMinutes: number;
+  dailyGoalMin: number;
+  weeklyGoalMin: number;
+  weekBarsMin: number[];
+};
+
+/** Mirrors the phone Reading Status formulas (5h per level, pace = minutes/chapters). */
+export function computeStatsView(s: StatsSnapshot): StatsView {
+  const totalMs = s.totalMs || 0;
+  const totalHours = Math.floor(totalMs / 3600000);
+  const level = Math.floor(totalHours / 5) + 1;
+  const titles = ["Novice", "Apprentice", "Scholar", "Sage", "Legend"];
+  const totalMinutes = Math.floor(totalMs / 60000);
+  const chapters = s.totalChapters || 0;
+  return {
+    level,
+    levelTitle: titles[Math.min(level - 1, titles.length - 1)] || titles[0],
+    levelProgress: (totalHours % 5) / 5,
+    progressHours: totalHours % 5,
+    totalHours,
+    streak: s.currentStreak || 0,
+    bestStreak: s.bestStreak || 0,
+    chapters,
+    paceMinutes: chapters > 0 ? Math.floor(totalMinutes / chapters) : 0,
+    todayMinutes: s.todayMinutes || 0,
+    weekMinutes: s.weekMinutes || 0,
+    dailyGoalMin: s.dailyGoalMin || 30,
+    weeklyGoalMin: s.weeklyGoalMin || 180,
+    weekBarsMin: (s.weekHeightsMs || []).map((ms) => Math.round(ms / 60000)),
+  };
 }
 
 export function clamp(n: number, min: number, max: number): number {
