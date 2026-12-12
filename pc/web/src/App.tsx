@@ -161,9 +161,9 @@ export function App() {
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [, setTtsTick] = useState(0);
   const ttsRef = useRef<{
-    active: boolean; advancing: boolean; token: number;
+    active: boolean; advancing: boolean; token: number; errStreak: number;
     sentences: string[]; idx: number; section: any; hlCfi: string | null; href: string | null; emptyRetries: number;
-  }>({ active: false, advancing: false, token: 0, sentences: [], idx: 0, section: null, hlCfi: null, href: null, emptyRetries: 0 });
+  }>({ active: false, advancing: false, token: 0, errStreak: 0, sentences: [], idx: 0, section: null, hlCfi: null, href: null, emptyRetries: 0 });
 
   useEffect(() => {
     const synth = window.speechSynthesis;
@@ -628,12 +628,23 @@ export function App() {
       setTtsTick((x) => x + 1);
       ttsSpeakCurrent();
     };
-    u.onend = advance;
-    u.onerror = (e) => {
-      if (e.error === "canceled" || e.error === "interrupted") return;
+    const fail = (err: string) => {
+      if (ttsRef.current.token !== token) return;
+      // Instant failures (no voices, not-allowed, synthesis-failed) must
+      // not burn through sentences and chapters: stop after 3 in a row.
+      if (++ttsRef.current.errStreak >= 3) {
+        stopTts();
+        setStatus(`Read-aloud stopped: speech error (${err})`);
+        return;
+      }
       advance();
     };
-    try { window.speechSynthesis.speak(u); } catch { advance(); }
+    u.onend = () => { ttsRef.current.errStreak = 0; advance(); };
+    u.onerror = (e) => {
+      if (e.error === "canceled" || e.error === "interrupted") return;
+      fail(e.error);
+    };
+    try { window.speechSynthesis.speak(u); } catch { fail("speak-threw"); }
   }
 
   async function ttsStartChapter(fromNext: boolean) {
@@ -696,10 +707,18 @@ export function App() {
       return;
     }
     if (!current || !renditionRef.current) return;
+    const synth = window.speechSynthesis;
+    const voices = synth?.getVoices() ?? [];
+    if (!synth || voices.length === 0) {
+      setStatus("Read-aloud: no speech voices available in this browser");
+      return;
+    }
+    if (ttsVoices.length === 0) setTtsVoices(voices);
     const t = ttsRef.current;
     t.token++;
     t.active = true;
     t.advancing = false;
+    t.errStreak = 0;
     t.idx = 0;
     setTtsState("playing");
     void ttsStartChapter(false);
