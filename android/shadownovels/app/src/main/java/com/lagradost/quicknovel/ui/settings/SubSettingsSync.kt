@@ -3,6 +3,7 @@ package com.lagradost.quicknovel.ui.settings
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.documentfile.provider.DocumentFile
 import com.lagradost.quicknovel.R
 import com.lagradost.quicknovel.shadowsync.FolderWatchWorker
+import com.lagradost.quicknovel.shadowsync.HighlightExport
+import com.lagradost.quicknovel.shadowsync.HighlightSync
 import com.lagradost.quicknovel.shadowsync.ShadowSync
 import com.lagradost.quicknovel.shadowsync.ShadowSyncWorker
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +132,24 @@ internal fun LazyListScope.subSettingsSyncItems(
             summary = "Restore reading progress from a PC snapshot",
             iconRes = R.drawable.ic_shadow_mark_24,
             onClick = { onPreferenceClick("shadow_progress_backups") }
+        )
+    }
+
+    item {
+        ActionPreferenceCard(
+            title = "Export highlights",
+            summary = "Share all highlights as a markdown file",
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = {
+                val md = HighlightExport.allHighlightsToMarkdown(
+                    HighlightSync.loadLocal(context).values.toList()
+                )
+                if (md.isBlank()) {
+                    Toast.makeText(context, "No highlights to export", Toast.LENGTH_SHORT).show()
+                } else {
+                    HighlightExport.shareMarkdown(context, md)
+                }
+            }
         )
     }
 
