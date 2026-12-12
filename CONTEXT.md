@@ -8,6 +8,7 @@ Domain vocabulary and boundaries for ShadowNovels. This is a stub; expand it whe
 - **Android app**: NeoQN/QuickNovel-based Android reader in `android/shadownovels/`.
 - **PC companion**: Local Python web reader + LAN sync server in `pc/`.
 - **Library**: Folder containing `.epub` files (PC default: `~/Books/Novels`).
+- **Watch folder**: A user-picked phone folder (SAF tree, spec #48) whose new EPUBs auto-import into the library on a periodic scan; a book deleted from the library whose file remains in the folder re-imports on the next scan.
 
 ## Sync
 

@@ -1,6 +1,9 @@
 package com.lagradost.quicknovel.ui.settings
 
 import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +58,25 @@ fun SubSettingsScreen(
     // Observe SharedPreferences
     val sharedPrefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
     var changeTrigger by remember { mutableStateOf(0) }
+
+    // Watch folder pick (spec #48): SAF tree with persistable read permission.
+    val watchFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            sharedPrefs.edit().putString(
+                com.lagradost.quicknovel.shadowsync.FolderWatchWorker.PREF_URI, uri.toString()
+            ).apply()
+            com.lagradost.quicknovel.shadowsync.FolderWatchWorker.schedule(context)
+            com.lagradost.quicknovel.shadowsync.FolderWatchWorker.enqueueOnce(context)
+            changeTrigger++
+        }
+    }
 
     // Cache all preferences in memory, refreshed ONLY when changeTrigger is incremented.
     // This prevents slow disk lookups/mutex locking on sharedPrefs inside scrolling compositions!
@@ -185,7 +207,8 @@ fun SubSettingsScreen(
                             getString = { k, d -> getString(k, d) },
                             onPreferenceClick = onPreferenceClick,
                             onPreferenceChange = onPreferenceChange,
-                            bump = { changeTrigger++ }
+                            bump = { changeTrigger++ },
+                            onWatchFolderClick = { watchFolderLauncher.launch(null) }
                         )
                     }
                     R.xml.settings_storage -> {
