@@ -67,7 +67,7 @@
             android:layout_gravity="bottom"
             android:layout_marginBottom="-7dp"
             android:indeterminate="true"
-            android:indeterminateTint="?attr/colorPrimary"
+            android:indeterminateTint="?attr/textColor"
             android:visibility="gone" />
 
         <androidx.core.widget.ContentLoadingProgressBar
@@ -79,8 +79,8 @@
             android:layout_margin="5dp"
             android:padding="3dp"
             android:background="@drawable/download_add_bg"
-            android:foregroundTint="?attr/colorPrimary"
-            android:progressTint="?attr/colorPrimary"
+            android:foregroundTint="?attr/textColor"
+            android:progressTint="?attr/textColor"
             android:visibility="gone" />
 
         <!-- PREMIUM TITLE OVERLAY: Fixes gaps in Bento 3x3 -->

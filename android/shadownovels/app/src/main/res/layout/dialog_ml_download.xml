@@ -33,7 +33,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:indeterminate="true"
-        app:indicatorColor="?attr/colorPrimary"
+        app:indicatorColor="?attr/textColor"
         app:trackColor="?attr/primaryGrayBackground"
         app:trackCornerRadius="8dp"
         app:trackThickness="8dp"
@@ -44,7 +44,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Downloading local model...\nThis may take 10+ minutes depending on your server connection."
-        android:textColor="?attr/colorPrimary"
+        android:textColor="?attr/textColor"
         android:textSize="12sp"
         android:gravity="center"
         android:alpha="0.9" />

@@ -24,7 +24,7 @@
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:src="@drawable/ic_outline_settings_24"
-        android:tint="?attr/colorPrimary"
+        android:tint="?attr/textColor"
         app:layout_constraintTop_toTopOf="@id/icon_bg"
         app:layout_constraintBottom_toBottomOf="@id/icon_bg"
         app:layout_constraintStart_toStartOf="@id/icon_bg"

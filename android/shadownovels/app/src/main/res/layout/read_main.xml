@@ -129,7 +129,7 @@
                     android:src="@drawable/ic_google_translate"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:tint="@color/colorPrimary"
+                    app:tint="?attr/textColor"
                     android:importantForAccessibility="no" />
 
                 <TextView
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
                     android:progress="30"
-                    app:indicatorColor="@color/colorPrimary"
+                    app:indicatorColor="?attr/textColor"
                     app:layout_constraintTop_toBottomOf="@id/loading_text"
                     app:trackColor="#26FFFFFF"
                     app:trackCornerRadius="4dp"
@@ -188,7 +188,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="@color/colorPrimary"
+                    android:textColor="?attr/textColor"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     app:layout_constraintStart_toStartOf="parent"
@@ -260,7 +260,7 @@
                 android:layout_marginTop="50dp"
                 android:gravity="center"
                 android:layout_gravity="center"
-                android:textColor="@color/colorPrimary"
+                android:textColor="?attr/textColor"
                 tools:text="@string/delete"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
@@ -445,7 +445,7 @@
                 android:layout_gravity="bottom"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:background="@color/colorPrimary" />
+                android:background="?attr/textColor" />
 
         <FrameLayout
                 android:visibility="visible"
@@ -770,7 +770,7 @@
                 android:id="@+id/reader_reading_progress_fill"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="?attr/colorAccent"
+                android:background="?attr/textColor"
                 android:scaleX="0"
                 android:alpha="0.9"
                 android:transformPivotX="0dp" />

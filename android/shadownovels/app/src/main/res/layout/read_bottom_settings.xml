@@ -43,7 +43,7 @@
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="12dp"
                 android:text="@string/read_display_settings"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/textColor"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -271,7 +271,7 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
                 android:text="@string/text_font"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/textColor"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -325,7 +325,7 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
                 android:text="@string/tts_voice_title"
-                android:textColor="?attr/colorPrimary"
+                android:textColor="?attr/textColor"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -633,7 +633,7 @@
                     android:layout_marginTop="12dp"
                     android:text="@string/paragraph_spacing"
                     android:textSize="14sp"
-                    android:textColor="?attr/colorPrimary"
+                    android:textColor="?attr/textColor"
                     android:textStyle="bold" />
 
 
@@ -702,7 +702,7 @@
                     android:background="?selectableItemBackgroundBorderless"
                     android:src="@drawable/ic_google_ml"
                     android:contentDescription="@string/a11y_info"
-                    app:tint="?attr/colorPrimary" />
+                    app:tint="?attr/textColor" />
             </LinearLayout>
 
             <TextView
