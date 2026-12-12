@@ -589,7 +589,7 @@ export function HistoryDrawer(p: HistoryDrawerProps) {
               <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-well font-serif text-lg text-muted">{bookLabel(book.name).charAt(0)}</span>
             )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-serif text-base">{bookLabel(book.name)}</span>
+              <span className="block truncate font-serif text-base">{book.title || bookLabel(book.name)}</span>
               <span className="mt-0.5 block font-mono text-label text-muted">
                 {fmtWhen(rec?.updatedAt || 0)}{rec?.chapterIndex != null ? ` · Ch. ${rec.chapterIndex + 1}` : ` · ${pctLabel(rec)}`}
               </span>
