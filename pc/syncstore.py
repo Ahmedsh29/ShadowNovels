@@ -285,6 +285,10 @@ def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
         if rec_ts >= prev_ts:
             merged = dict(prev)
             merged.update(rec)  # newer fields win, but keep fields only prev had
+            # A moved chapter invalidates the previous CFI: it points into
+            # the old chapter and would hijack PC restore to the wrong place.
+            if rec.get("chapterHref") and prev.get("chapterHref") and rec["chapterHref"] != prev["chapterHref"]:
+                merged.pop("cfi", None)
             # If device changed, drop stale position fields from the old device.
             new_dev = str(merged.get("device") or "")
             prev_dev = str(prev.get("device") or "")

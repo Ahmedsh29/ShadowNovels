@@ -238,10 +238,16 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 waitedMs += 200
             }
             val name = runCatching { viewModel.book.title() }.getOrNull() ?: return@launch
+            // Cap the whole sync section: with the PC unreachable (VPN,
+            // powered off), sequential network timeouts must not hold the
+            // book hidden behind the opening concealment for tens of
+            // seconds. On timeout the finally below reveals the book; the
+            // push loop / worker still catch up when reachable again.
+            kotlinx.coroutines.withTimeoutOrNull(6000) {
             ShadowSync.syncBookmarks(ctx)
             HighlightSync.sync(ctx)
-            val remote = ShadowSync.pull(ctx, ShadowSync.syncIdForTitle(ctx, name)) ?: return@launch
-            if (remote.device == "phone" || remote.updatedAt <= 0L) return@launch
+            val remote = ShadowSync.pull(ctx, ShadowSync.syncIdForTitle(ctx, name)) ?: return@withTimeoutOrNull
+            if (remote.device == "phone" || remote.updatedAt <= 0L) return@withTimeoutOrNull
             // Let local restore settle.
             kotlinx.coroutines.delay(1200)
             val total = runCatching { viewModel.book.size().coerceAtLeast(1) }.getOrDefault(1)
@@ -255,7 +261,7 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
                 localReadAt = getKey<Long>(EPUB_CURRENT_POSITION_READ_AT, "${name}/${viewModel.currentIndex}") ?: 0L,
                 nowMs = System.currentTimeMillis(),
                 indexOfHref = { href -> runCatching { viewModel.book.indexOfChapterHref(href) }.getOrNull() },
-            ) ?: return@launch
+            ) ?: return@withTimeoutOrNull
             // Remote is genuinely newer: conceal only this seek so the switch
             // itself is not seen, then reveal at the remote line.
             val previousIndex = viewModel.currentIndex
@@ -278,6 +284,7 @@ internal fun ReadActivity2.pullShadowProgressOnce() {
             if (target != previousIndex || (exactChar != null && exactChar > 0)) {
                 val chapterName = viewModel.book.getChapterTitle(target).asStringNull(ctx)
                 showToast(if (chapterName != null) "Synced from PC · $chapterName" else "Synced from PC")
+            }
             }
         } finally {
             shadowPositionPending = false
