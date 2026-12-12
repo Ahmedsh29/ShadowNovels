@@ -331,7 +331,7 @@ fun GridCardItem(
                             .fillMaxWidth()
                             .align(Alignment.BottomCenter)
                             .height(3.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onBackground,
                         trackColor = Color.Transparent
                     )
                 }
@@ -371,7 +371,7 @@ fun GridCardItem(
                     modifier = Modifier
                         .fillMaxWidth(progressValue.coerceIn(0f, 1f))
                         .height(2.dp)
-                        .background(MaterialTheme.colorScheme.primary)
+                        .background(MaterialTheme.colorScheme.onBackground)
                 )
             }
         }

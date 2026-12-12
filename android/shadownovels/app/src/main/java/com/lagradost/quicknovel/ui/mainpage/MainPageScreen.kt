@@ -198,7 +198,7 @@ fun MainPageScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             CircularProgressIndicator(
-                                                color = MaterialTheme.colorScheme.primary,
+                                                color = MaterialTheme.colorScheme.onBackground,
                                                 modifier = Modifier.size(36.dp)
                                             )
                                         }
@@ -336,7 +336,7 @@ fun MainPageScreen(
                                                 }
                                             },
                                             colors = OutlinedTextFieldDefaults.colors(
-                                                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                                focusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                                 unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
                                                 focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.05f),
                                                 unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.02f)
@@ -348,7 +348,7 @@ fun MainPageScreen(
                                                     isError = false,
                                                     interactionSource = remember { MutableInteractionSource() },
                                                     colors = OutlinedTextFieldDefaults.colors(
-                                                        focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                                                        focusedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                                         unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
                                                         focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.05f),
                                                         unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.02f)

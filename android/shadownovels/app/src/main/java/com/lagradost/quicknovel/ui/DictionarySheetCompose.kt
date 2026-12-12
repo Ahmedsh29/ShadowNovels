@@ -95,7 +95,7 @@ fun DictionarySheetCompose(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = firstResult.word,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -135,7 +135,7 @@ fun DictionarySheetCompose(
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_baseline_volume_up_24),
                                     contentDescription = "Play pronunciation",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -159,7 +159,7 @@ fun DictionarySheetCompose(
                             ) {
                                 Text(
                                     text = meaning.partOfSpeech ?: "",
-                                    color = MaterialTheme.colorScheme.secondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontStyle = FontStyle.Italic,

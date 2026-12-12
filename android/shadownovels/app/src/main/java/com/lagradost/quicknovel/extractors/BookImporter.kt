@@ -160,11 +160,11 @@ object BookImporter {
         val canvas = Canvas(bitmap)
 
         try {
-            // PRESS: a printed plate. Ink ground, bone title, one oxide rule —
+            // PRESS: a printed plate. Ink ground, bone title, one bone rule —
             // never a lavender Material swatch.
             val bgColor = Color.parseColor("#12100D")
             val textColor = Color.parseColor("#EFE6D5")
-            val ruleColor = Color.parseColor("#E2552B")
+            val ruleColor = Color.parseColor("#D7CABB")
             val hairline = Color.parseColor("#3B3229")
 
             canvas.drawColor(bgColor)

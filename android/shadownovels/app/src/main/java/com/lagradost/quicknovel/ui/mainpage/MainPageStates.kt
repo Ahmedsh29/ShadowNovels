@@ -266,7 +266,7 @@ internal fun MainPageErrorState(errorString: String, onReload: () -> Unit) {
             var showDetails by remember { mutableStateOf(false) }
             Text(
                 text = if (showDetails) "Hide technical details" else "Show technical details",
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier

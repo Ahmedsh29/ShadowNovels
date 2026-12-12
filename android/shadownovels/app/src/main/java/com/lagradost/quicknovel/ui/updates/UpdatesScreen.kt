@@ -88,15 +88,15 @@ fun UpdatesScreen(
             ) {
                 FloatingActionButton(
                     onClick = onSelectClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.onBackground,
+                    contentColor = MaterialTheme.colorScheme.background
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = "Edit Sync Options")
                 }
                 FloatingActionButton(
                     onClick = onCleanupClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.onBackground,
+                    contentColor = MaterialTheme.colorScheme.background
                 ) {
                     Icon(Icons.Default.DeleteOutline, contentDescription = "Cleanup Updates")
                 }
@@ -135,7 +135,7 @@ fun UpdatesScreen(
                                     text = header,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                                 )
                             }

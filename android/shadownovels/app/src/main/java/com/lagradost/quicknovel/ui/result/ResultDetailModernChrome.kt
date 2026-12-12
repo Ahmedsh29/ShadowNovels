@@ -146,7 +146,7 @@ internal fun PremiumTabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.primary)
+    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.onBackground)
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
@@ -227,8 +227,7 @@ internal fun PremiumActionBar(
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = if (hasBookmark) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
                     Icon(
@@ -254,7 +253,7 @@ internal fun PremiumActionBar(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (id == currentStateId) {
-                                        Text("✓ ", color = MaterialTheme.colorScheme.primary,
+                                        Text("✓ ", color = MaterialTheme.colorScheme.onSurface,
                                             fontWeight = FontWeight.Bold)
                                     }
                                     Text(label)
@@ -273,7 +272,7 @@ internal fun PremiumActionBar(
             }
 
             // Continue / Start reading pill
-            val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.primary)
+            val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.onBackground)
             Button(
                 onClick = onContinue,
                 modifier = Modifier
@@ -442,7 +441,7 @@ internal fun BoxScope.ModernActionPills(
                     else Icons.Default.NotificationsNone,
                     contentDescription = null,
                     tint = if (isSyncEnabled)
-                        MaterialTheme.colorScheme.primary else Color.White,
+                        MaterialTheme.colorScheme.onBackground else Color.White,
                     modifier = Modifier.size(18.dp)
                 )
             }

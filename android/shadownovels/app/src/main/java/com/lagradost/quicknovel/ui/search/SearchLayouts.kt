@@ -110,7 +110,7 @@ fun PremiumSearchBar(
                     if (isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onBackground,
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -390,7 +390,7 @@ fun ProviderSearchResultsRow(
             Text(
                 text = "More",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
 

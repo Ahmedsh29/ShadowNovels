@@ -64,7 +64,7 @@ fun TranslationSheetCompose(
         ) {
             Text(
                 text = stringResource(R.string.translation),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -144,7 +144,7 @@ fun TranslationSheetCompose(
                 onClick = { onCopy(translatedText) },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.onBackground
                 )
             ) {
                 Icon(

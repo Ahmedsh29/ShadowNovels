@@ -91,8 +91,8 @@ fun ExpressiveSliderPreferenceCard(
                     modifier = Modifier
                         .glassCard(
                             shape = RoundedCornerShape(8.dp),
-                            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
-                            strokeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+                            backgroundColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f),
+                            strokeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                             strokeWidth = 0.5.dp
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -100,7 +100,7 @@ fun ExpressiveSliderPreferenceCard(
                     Text(
                         text = "$liveValue$valueSuffix",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -192,7 +192,7 @@ fun PremiumExpressiveSlider(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.primary)
+    val accentBrush = rememberAccentGradientBrush(accentColor = MaterialTheme.colorScheme.onBackground)
     var widthPx by remember { mutableStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
 
@@ -311,8 +311,8 @@ fun PremiumExpressiveSlider(
                 .shadow(
                     elevation = if (isDragging) 8.dp else 4.dp,
                     shape = CircleShape,
-                    ambientColor = MaterialTheme.colorScheme.primary,
-                    spotColor = MaterialTheme.colorScheme.primary
+                    ambientColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    spotColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 .clip(CircleShape)
                 .background(accentBrush)
