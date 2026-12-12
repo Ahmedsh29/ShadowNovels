@@ -150,6 +150,12 @@ export function App() {
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
 
+  // First relocated-save after opening a book is suppressed when the
+  // position is unchanged vs the loaded record, so merely opening the
+  // reader cannot mint a fresh timestamp over a newer phone position
+  // read while the phone was unreachable (e.g. VPN-blocked LAN).
+  const openSaveGuardRef = useRef<{ bookId: string | null; done: boolean }>({ bookId: null, done: true });
+
   // --- PC TTS (spec #51 / backlog #17) ---
   const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -792,12 +798,25 @@ export function App() {
       // (huge omnibuses), in which case epubjs reports percentage 0.
       if (!percent) percent = (qc.getQueryData(["books"]) as any)?.progress?.books?.[cur.id]?.percent || 0;
       const rec = makeProgressRecord(cur, loc?.start?.cfi || null, percent, loc?.start?.href || null, spineIndexOf(b, loc?.start?.href || null), charStatsAtCfi(rendition, loc?.start?.cfi || null));
+      const loadedRec = (qc.getQueryData(["books"]) as any)?.progress?.books?.[cur.id];
+      let skipSave = false;
+      const guard = openSaveGuardRef.current;
+      if (guard.bookId === cur.id && !guard.done) {
+        guard.done = true;
+        // Phone chapterIndex is TOC-based, PC's is spine-based; compare by
+        // normalized chapter href (or index when hrefs are unavailable).
+        const normHref = (h: any) => (typeof h === "string" ? h.split("#")[0].replace(/^\.\//, "").replace(/^EPUB\//, "") : "");
+        const sameHref = !!loadedRec?.chapterHref && !!rec.chapterHref && normHref(loadedRec.chapterHref) === normHref(rec.chapterHref);
+        if (loadedRec && (sameHref || loadedRec.chapterIndex === rec.chapterIndex) && Math.abs((loadedRec.percent || 0) - (rec.percent || 0)) < 0.001) {
+          skipSave = true;
+        }
+      }
       qc.setQueryData(["books"], (old: any) => old ? { ...old, progress: { ...old.progress, books: { ...old.progress.books, [cur.id]: rec } } } : old);
       updateChapter(loc);
       // Locations not ready yet: percentage is unknown, don't overwrite a good record with 0.
       if (!b?.locations?.total && typeof loc?.start?.percentage !== "number" && !loc?.start?.location) return;
       if (pendingPhonePercent.current != null) { setStatus("Syncing to phone position…"); return; }
-      lastLocalNavAt.current = Date.now(); setStatus(`Reading · ${pctLabel(rec)}`); scheduleSave(rec);
+      lastLocalNavAt.current = Date.now(); setStatus(`Reading · ${pctLabel(rec)}`); if (!skipSave) scheduleSave(rec);
     });
     rendition.on("rendered", () => {
       setLoadingBook(false);
@@ -1064,6 +1083,7 @@ export function App() {
 
   async function openBook(next: Book, href?: string) {
     stopTts();
+    openSaveGuardRef.current = { bookId: next.id, done: false };
     const seq = ++openSeqRef.current;
     const same = current?.id === next.id;
     targetHrefRef.current = href || null;
