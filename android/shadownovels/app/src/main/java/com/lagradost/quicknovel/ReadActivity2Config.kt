@@ -57,6 +57,7 @@ import com.lagradost.quicknovel.CommonActivity.showToast
 import android.util.Log
 import com.lagradost.quicknovel.DataStore.getKey
 import com.lagradost.quicknovel.DataStore.setKey
+import com.lagradost.quicknovel.util.ResultCached
 import com.lagradost.quicknovel.TTSNotifications.TTS_NOTIFICATION_ID
 import com.lagradost.quicknovel.databinding.ColorRoundCheckmarkBinding
 import com.lagradost.quicknovel.databinding.DialogMlDownloadBinding
@@ -457,6 +458,30 @@ internal fun ReadActivity2.ensureShadowBookUploaded() {
             waitedMs += 200
         }
         val name = runCatching { viewModel.book.title() }.getOrNull() ?: return@launch
+        // Reading history: record every opened book (all open paths funnel
+        // through here). Previously only the online-preview flow wrote
+        // HISTORY_FOLDER entries, so locally read books never appeared.
+        withContext(Dispatchers.IO) {
+            val historyNovel = AppDatabase.getDatabase(ctx).novelDao().getAll()
+                .firstOrNull { it.name == name }
+            if (historyNovel != null) {
+                setKey(
+                    HISTORY_FOLDER, historyNovel.id.toString(), ResultCached(
+                        historyNovel.source,
+                        historyNovel.name,
+                        historyNovel.apiName,
+                        historyNovel.id,
+                        historyNovel.author,
+                        historyNovel.posterUrl,
+                        historyNovel.tags,
+                        historyNovel.rating,
+                        historyNovel.downloadTotal?.toInt() ?: 0,
+                        System.currentTimeMillis(),
+                        synopsis = historyNovel.synopsis
+                    )
+                )
+            }
+        }
         val existing = ShadowSync.listPcBookKeys(ctx)
         val id = ShadowSync.syncIdForTitle(ctx, name)
         if (existing.contains(id)) return@launch
