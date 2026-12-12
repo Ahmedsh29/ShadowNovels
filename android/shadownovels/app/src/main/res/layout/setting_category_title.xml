@@ -7,7 +7,7 @@
     android:paddingTop="20dp"
     android:paddingEnd="24dp"
     android:paddingBottom="8dp"
-    android:textColor="?attr/colorPrimary"
+    android:textColor="?attr/textColor"
     android:textSize="13sp"
     android:textStyle="bold"
     android:textAllCaps="false"

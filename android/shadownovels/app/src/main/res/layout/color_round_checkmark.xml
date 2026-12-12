@@ -10,7 +10,7 @@
             android:layout_height="50dp"
             android:foreground="@drawable/color_selection_check"
             android:foregroundGravity="center"
-            android:foregroundTint="?attr/colorPrimary"
+            android:foregroundTint="?attr/textColor"
             android:background="@drawable/color_selection"
             android:backgroundTint="#141414"
             android:src="@drawable/color_selection_outline"
