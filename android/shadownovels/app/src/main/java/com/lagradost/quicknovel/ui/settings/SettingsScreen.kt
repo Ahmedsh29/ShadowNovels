@@ -160,7 +160,7 @@ fun SettingsScreen(
                             )
                         )
                         Text(
-                            text = "A private reading room",
+                            text = "EPUBs on phone, in sync with PC",
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.sp
