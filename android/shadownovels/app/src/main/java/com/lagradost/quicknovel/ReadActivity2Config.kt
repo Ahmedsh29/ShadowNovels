@@ -189,7 +189,7 @@ internal fun ReadActivity2.pushShadowProgress(force: Boolean = false) {
         val syncId = ShadowSync.syncIdForTitle(ctx, name)
         val localReadAt = ShadowSync.localReadAt(ctx, name, idx.index)
         val remote = ShadowSync.fetchProgress(ctx, syncId)
-        if (ShadowSync.shouldSkipPush(remote, localReadAt)) {
+        if (ShadowSync.shouldSkipPush(remote, localReadAt, idx.index)) {
             Log.i("ShadowSync", "reader push skipped: PC record newer for $name")
             return@launch
         }

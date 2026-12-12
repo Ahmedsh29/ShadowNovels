@@ -84,7 +84,7 @@ class ShadowSyncWorker(
         val localReadAt = ShadowSync.localReadAt(ctx, name, chapterIndex)
         val syncId = ShadowSync.syncIdForTitle(ctx, name)
         val remote = ShadowSync.fetchProgress(ctx, syncId)
-        if (ShadowSync.shouldSkipPush(remote, localReadAt)) {
+        if (ShadowSync.shouldSkipPush(remote, localReadAt, chapterIndex)) {
             Log.i(TAG, "remote position newer than local read for $name; skipping background push")
             return
         }

@@ -14,10 +14,11 @@ import org.junit.Test
  */
 class ShadowSyncPushGuardTest {
 
-    private fun remote(device: String, updatedAt: Long) = ShadowSync.Progress(
+    private fun remote(device: String, updatedAt: Long, chapterIndex: Int? = null) = ShadowSync.Progress(
         id = "shadow-slave",
         name = "Shadow Slave.epub",
         percent = 0.12,
+        chapterIndex = chapterIndex,
         updatedAt = updatedAt,
         device = device,
     )
@@ -35,5 +36,23 @@ class ShadowSyncPushGuardTest {
     @Test
     fun `own-phone remote record does not block push`() {
         assertFalse(ShadowSync.shouldSkipPush(remote("phone", 200L), 100L))
+    }
+
+    @Test
+    fun `local ahead of remote never blocks push`() {
+        // VPN-blocked morning read: local at Ch.432 (idx 435), remote PC
+        // re-stamped Ch.421 (idx 424) with a newer timestamp. Local ahead
+        // must push so the server learns the newer position.
+        assertFalse(ShadowSync.shouldSkipPush(remote("pc", 200L, chapterIndex = 424), 100L, localChapterIndex = 435))
+    }
+
+    @Test
+    fun `local behind remote still blocks push when remote newer`() {
+        assertTrue(ShadowSync.shouldSkipPush(remote("pc", 200L, chapterIndex = 435), 100L, localChapterIndex = 424))
+    }
+
+    @Test
+    fun `local equal to remote still blocks when remote newer`() {
+        assertTrue(ShadowSync.shouldSkipPush(remote("pc", 200L, chapterIndex = 424), 100L, localChapterIndex = 424))
     }
 }

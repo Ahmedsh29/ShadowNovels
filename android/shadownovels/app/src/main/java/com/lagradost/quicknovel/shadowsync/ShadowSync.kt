@@ -805,8 +805,21 @@ object ShadowSync {
      * (background worker and reader); the resume-time pull remains the
      * authority that adopts the remote position.
      */
-    fun shouldSkipPush(remote: Progress?, localReadAt: Long): Boolean =
-        remote != null && isRemoteNewer(remote.device, remote.updatedAt, localReadAt)
+    fun shouldSkipPush(
+        remote: Progress?,
+        localReadAt: Long,
+        localChapterIndex: Int = Int.MIN_VALUE,
+    ): Boolean {
+        if (remote == null) return false
+        // Local position ahead of the remote record: the local read is newer
+        // in the book even if its timestamps look older (e.g. pushes were
+        // blocked by a VPN while reading, then the PC re-stamped its stale
+        // position). Ahead always pushes — the server accepts it, and the
+        // pull path then sees our own record instead of adopting backwards.
+        val remoteIdx = remote.chapterIndex
+        if (remoteIdx != null && localChapterIndex > remoteIdx) return false
+        return isRemoteNewer(remote.device, remote.updatedAt, localReadAt)
+    }
 
     /** Last local read timestamp for a chapter, or 0 when never recorded. */
     fun localReadAt(context: Context, name: String, chapterIndex: Int): Long =
