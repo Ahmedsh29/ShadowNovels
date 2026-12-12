@@ -114,7 +114,7 @@ fun TranslationSheetCompose(
             when (val res = translationResult) {
                 null -> {
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(32.dp))
                     }
                 }
                 is Resource.Success -> {

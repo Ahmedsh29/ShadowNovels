@@ -67,7 +67,7 @@ class TactileRulerSlider @JvmOverloads constructor(
     init {
         // Resolve Theme Colors
         val typedValue = android.util.TypedValue()
-        context.theme.resolveAttribute(R.attr.colorPrimary, typedValue, true)
+        context.theme.resolveAttribute(R.attr.textColor, typedValue, true)
         needleColor = typedValue.data
         context.theme.resolveAttribute(R.attr.textColor, typedValue, true)
         textColor = typedValue.data
