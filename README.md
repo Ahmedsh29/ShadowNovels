@@ -13,27 +13,31 @@ It is a personal fork of [NeoQN (QuickNovel-Enhanced)](https://github.com/Shadyt
 
 ### Library and reader (Android)
 
-- Import EPUB and PDF files from device storage. Everything is stored on the phone and works offline.
+- Import EPUB and PDF files from device storage, or point the app at a watch folder once (Settings → PC sync → **Watch folder**) and new EPUBs dropped there import automatically. Everything is stored on the phone and works offline.
 - Organize books by reading status: Reading, On-Hold, Plan to Read, Completed, Dropped, plus any custom categories you create. Smart shelves — Longest, Most highlighted, and Recently finished — appear after the categories, each only when it has books. Find them with search, sort, and filters.
 - Rename books, change covers, and delete them from the library. Reading progress is tracked for every book.
 - Reader with light and dark themes, font and text-size controls, a chapter list, and text-to-speech.
-- Highlight passages while reading — highlights are the in-book marks. "Bookmarks" on the phone are starred-library categories: set a book's badge/category from its detail page or by long-pressing it on the shelf, and that category is what syncs as a bookmark. Reach the last page and the book gets a finished stamp.
+- Highlight passages while reading — highlights are the in-book marks. "Bookmarks" on the phone are starred-library categories: set a book's badge/category from its detail page or by long-pressing it on the shelf, and that category is what syncs as a bookmark. Reach the last page and the book gets a finished stamp. Export any book's highlights — or all of them — to a Markdown file from the highlights sheet or Settings.
+- Custom fonts for the reader, synced both ways with the PC companion.
 
 ### PC companion (browser)
 
 - Browse and read the library folder in your browser: shelf with list/gallery views, covers, and library-wide chapter search.
-- Read with text-to-speech ("Listen"), find-in-book search (Ctrl+F), and a Highlights drawer whose highlights export to Markdown (.md) — one book at a time or all books.
+- Read with text-to-speech ("Listen" — system voices, or neural Microsoft Edge voices when the optional `edge-tts` helper is installed on the PC; a banner explains how to enable voices when the browser has none), find-in-book search (Ctrl+F), and a Highlights drawer whose highlights export to Markdown (.md) — one book at a time or all books.
 - Reader chrome with a scrubbable progress bar, an optional two-page spread, a resizable library sidebar, and pinnable drawers.
 - Restore earlier reading positions from the sync-history picker, and see Reading Wrapped stats, in the "Connect phone" drawer.
-- Upload and delete EPUB files from the browser, and add custom fonts for the web reader.
+- Reading history (recently-read books) and Reading Status drawers under More: your level, streak, chapters, pace, and goals synced from the phone.
+- Shelf sorts and filters include Longest, Most highlighted, Recently finished, On hold, and Plan to read.
+- Upload and delete EPUB files from the browser, add custom fonts for the web reader, and check for newer ShadowNovels releases (banner with download link when one exists).
 - An OPDS catalog at `/opds` for other reading apps, and an installable PWA where the browser supports it.
-- Progress, bookmarks, and highlights are saved next to your books in `<library>/.shadownovels/` (`progress.json`, `bookmarks.json`, `highlights.json`, `history.json`, `aliases.json`, and the pairing `token` file), along with timestamped progress backups.
+- Progress, bookmarks, highlights, and the phone's stats snapshot are saved next to your books in `<library>/.shadownovels/` (`progress.json`, `bookmarks.json`, `highlights.json`, `history.json`, `aliases.json`, `stats.json`, and the pairing `token` file), along with timestamped progress backups.
 
 ### Sync between phone and PC
 
 - Pair by scanning the QR code on the PC (More → **Pair devices**, in the "Connect phone" drawer); the QR carries both the PC URL and the pairing token. Entering the address manually also needs the token, in its own field on the phone.
 - Reading position, bookmarks, and highlights sync automatically in the background, in both directions.
 - Books that exist only on the PC can be downloaded to the phone.
+- Custom fonts sync both ways (automatic pull during book sync; manual push from phone Settings), and the phone uploads its reading-stats snapshot during background sync.
 - Merges are last-write-wins, per record, by timestamp. There is no server in between beyond your own PC.
 
 ### Private by default
@@ -45,7 +49,7 @@ It is a personal fork of [NeoQN (QuickNovel-Enhanced)](https://github.com/Shadyt
 ## Requirements
 
 - **Android:** 5.0 (API 21) or newer, on phones, tablets, or emulators. Release builds produce per-ABI split APKs (armeabi-v7a, arm64-v8a, x86_64) plus a universal APK with all three in one file — install your device's split, or the universal.
-- **PC:** Linux, macOS, or Windows with Python 3.9 or newer and any modern browser. The companion uses only the Python standard library. There is nothing else to install. (The `launch.sh` desktop helper is Linux-oriented; on other systems, run the server command in the quickstart directly.)
+- **PC:** Linux, macOS, or Windows with Python 3.9 or newer and any modern browser. The companion uses only the Python standard library. There is nothing else to install for core use. Optional: Linux system voices for read-aloud (`espeak-ng` + `speech-dispatcher`, then restart the browser), and the `edge-tts` helper for neural read-aloud voices (needs internet while listening; see the PC README). (The `launch.sh` desktop helper is Linux-oriented; on other systems, run the server command in the quickstart directly.)
 
 ## Install the Android app
 
@@ -53,7 +57,7 @@ It is a personal fork of [NeoQN (QuickNovel-Enhanced)](https://github.com/Shadyt
 2. Open it to sideload the app. Android may ask you to allow installs from your browser or files app.
 3. In ShadowNovels, tap **New book** and pick an EPUB or PDF to import.
 
-> The app checks GitHub Releases and can prompt you to update, skip, or cancel. For update checks to work, publish releases with an APK asset and a version tag (for example `v2.2.1`, matching `versionName` in `app/build.gradle`).
+> The app checks GitHub Releases and can prompt you to update, skip, or cancel. For update checks to work, publish releases with an APK asset and a version tag (for example `v1.0.1`, matching `versionName` in `app/build.gradle`). The PC web reader likewise checks via the server (`/api/update-check`) and banners a download link when a newer release exists.
 
 ## Pair the phone with the PC
 
@@ -95,7 +99,7 @@ The server listens on all interfaces, so the phone can reach it at `http://<pc-l
 
 Notes:
 
-- Sync data lives in `<library>/.shadownovels/` (`progress.json`, `bookmarks.json`, `highlights.json`, `history.json`, `aliases.json`, and the pairing `token` file, plus timestamped progress backups. The newest 20 are kept).
+- Sync data lives in `<library>/.shadownovels/` (`progress.json`, `bookmarks.json`, `highlights.json`, `history.json`, `aliases.json`, `stats.json`, and the pairing `token` file, plus timestamped progress backups. The newest 20 are kept).
 - EPUB rendering in the browser uses the npm `epubjs` package (see `pc/web/package.json`), bundled into `pc/web/dist` at build time and served by the server itself. Nothing is fetched from a CDN at runtime. The vendored copies in `pc/vendor/` only back the legacy `pc/reader.html` page.
 
 ## Build from source
@@ -140,6 +144,9 @@ API calls from the LAN require the pairing token (`Authorization: Bearer <token>
 - `GET /api/bookmarks` · `POST /api/bookmarks`: read / merge bookmarks
 - `GET /api/highlights` · `POST /api/highlights`: read / merge highlights
 - `GET /api/fonts` · `GET /api/fonts/<name>` · `POST /api/fonts?name=`: list / fetch / upload fonts
+- `GET /api/stats` · `POST /api/stats`: phone reading-stats snapshot (read / upload)
+- `GET /api/tts/status`: neural-TTS availability + voice list · `POST /api/tts/synthesize`: synthesize one line of text to MP3 via `edge-tts` on the PC
+- `GET /api/update-check`: latest GitHub release vs this server's version
 - `POST /api/upload?name=`: upload an EPUB to the library
 - `GET /opds` · `GET /opds/books` · `GET /opds/search?q=`: OPDS catalog feeds (token via header or `?token=`, as above)
 
