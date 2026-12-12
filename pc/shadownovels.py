@@ -811,7 +811,7 @@ class Handler(BaseHTTPRequestHandler):
             if "book" in incoming and isinstance(incoming["book"], dict):
                 rec = incoming["book"]
                 bid = _canonical(str(rec.get("id") or _book_slug(str(rec.get("name") or "book"))))
-                rec.setdefault("id", bid)
+                rec["id"] = bid
                 rec.setdefault("updatedAt", now_ms())
                 rec.setdefault("device", "pc")
                 incoming = {"version": 1, "books": {bid: rec}}
