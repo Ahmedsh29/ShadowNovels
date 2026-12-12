@@ -272,7 +272,7 @@ fun ReadingStatsScreen(
                             text = "My Goals",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
                     }
@@ -359,12 +359,12 @@ fun ReadingStatsScreen(
                                                 ) {
                                                     Box(
                                                         modifier = Modifier
-                                                            .glassCard(RoundedCornerShape(8.dp), backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f))
+                                                            .glassCard(RoundedCornerShape(8.dp), backgroundColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f))
                                                             .padding(horizontal = 6.dp, vertical = 2.dp)
                                                     ) {
                                                         Text(
                                                             text = "${heightVal / (1000 * 60)}m",
-                                                            color = MaterialTheme.colorScheme.onPrimary,
+                                                            color = MaterialTheme.colorScheme.background,
                                                             style = MaterialTheme.typography.labelSmall,
                                                             fontWeight = FontWeight.Bold
                                                         )
@@ -380,16 +380,16 @@ fun ReadingStatsScreen(
                                                     .fillMaxHeight(barHeightPercent * 0.7f)
                                                     .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                                     .background(
-                                                        if (isSelected) MaterialTheme.colorScheme.primary
-                                                        else if (isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                                                        if (isSelected) MaterialTheme.colorScheme.onBackground
+                                                        else if (isToday) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f).copy(alpha = 0.3f)
                                                     )
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
                                                 text = label,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                                color = if (isToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
                                             )
                                         }
@@ -424,7 +424,7 @@ fun ReadingStatsScreen(
                             text = "Reader Achievements",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
                     }

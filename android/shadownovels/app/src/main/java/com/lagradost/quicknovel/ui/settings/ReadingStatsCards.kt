@@ -69,14 +69,14 @@ internal fun ReadingStatsLevelCard(stats: StatsData) {
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                                 Color.Transparent
                             )
                         )
                     )
                     .border(
                         width = 1.5.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         shape = CircleShape
                     ),
                 contentAlignment = Alignment.Center
@@ -84,7 +84,7 @@ internal fun ReadingStatsLevelCard(stats: StatsData) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(36.dp)
                 )
             }
@@ -119,8 +119,8 @@ internal fun ReadingStatsLevelCard(stats: StatsData) {
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                color = MaterialTheme.colorScheme.onBackground,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -128,7 +128,7 @@ internal fun ReadingStatsLevelCard(stats: StatsData) {
             Text(
                 text = "${stats.progressHours}h read / 5h to next level",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -143,22 +143,26 @@ internal fun ReadingStatsMetricsRow(stats: StatsData) {
     ) {
         PillMetricCard(
             label = "Streak",
-            value = "🔥 ${stats.currentStreak}d",
+            value = "${stats.currentStreak}d",
+            icon = Icons.Filled.LocalFireDepartment,
             modifier = Modifier.weight(1f)
         )
         PillMetricCard(
             label = "Chapters",
-            value = "📖 ${stats.totalChapters}",
+            value = "${stats.totalChapters}",
+            icon = Icons.Filled.MenuBook,
             modifier = Modifier.weight(1f)
         )
         PillMetricCard(
             label = "Reading",
-            value = "🕒 ${stats.totalHours}h",
+            value = "${stats.totalHours}h",
+            icon = Icons.Filled.Schedule,
             modifier = Modifier.weight(1f)
         )
         PillMetricCard(
             label = "Avg Pace",
-            value = "⚡ ${stats.avgPaceMinutes}m/ch",
+            value = "${stats.avgPaceMinutes}m/ch",
+            icon = Icons.Filled.Speed,
             modifier = Modifier.weight(1f)
         )
     }

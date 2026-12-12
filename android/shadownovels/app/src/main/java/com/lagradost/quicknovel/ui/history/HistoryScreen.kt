@@ -84,7 +84,7 @@ fun HistoryScreen(
                             Text(
                                 text = "SHADOWNOVELS",
                                 style = PressEyebrow,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
@@ -162,7 +162,7 @@ fun HistoryScreen(
                             Text(
                                 text = "NO IMPRESSIONS YET",
                                 style = PressEyebrow,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
@@ -355,7 +355,7 @@ fun HistoryItemCard(
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.stream_read),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(if (isCompact) 22.dp else 28.dp)
                 )
             }
