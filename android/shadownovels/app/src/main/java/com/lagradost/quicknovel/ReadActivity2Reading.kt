@@ -330,7 +330,7 @@ internal fun ReadActivity2.scrollToDesired() {
     if (adapterPosition == -1) return
 
     // Restore/concealed scrolls must not stamp READ_AT (see ViewModel flag).
-    if (shadowPositionPending) {
+    if (shadowPositionPending || shadowPullInFlight) {
         viewModel.suppressScrollStampsUntilMs = System.currentTimeMillis() + 2500L
     }
 

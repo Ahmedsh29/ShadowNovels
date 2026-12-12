@@ -257,6 +257,9 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
 
     internal var lastShadowPushKey: String? = null
     internal var lastShadowPullAtMs: Long = 0L
+    /** True while a resume pull is in flight; restore scrolls during it
+     * must not stamp READ_AT (see suppressScrollStampsUntilMs). */
+    internal var shadowPullInFlight: Boolean = false
     /** True while a sync-driven seek is pending; the loading observer keeps
      *  the page concealed so the user never sees the restore-then-seek jump. */
     internal var shadowPositionPending: Boolean = false
