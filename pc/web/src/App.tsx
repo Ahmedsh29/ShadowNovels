@@ -6,7 +6,7 @@ import {
   DotsThreeIcon, HighlighterIcon, KeyboardIcon, ListMagnifyingGlassIcon, MagnifyingGlassIcon, PaletteIcon, PauseIcon, PlayIcon, QrCodeIcon, SealCheckIcon, UploadSimpleIcon, XIcon,
   IconContext,
 } from "@phosphor-icons/react";
-import { AppearanceDrawer, ContentsDrawer, FindDrawer, HelpDialog, HighlightsDrawer, LibrarySearchDrawer, PairingDrawer, type ContentsRow, type FindHit, type TocItem } from "./drawers";
+import { AppearanceDrawer, ContentsDrawer, FindDrawer, HelpDialog, HighlightsDrawer, HistoryDrawer, LibrarySearchDrawer, PairingDrawer, StatsDrawer, type ContentsRow, type FindHit, type TocItem } from "./drawers";
 import { Sidebar } from "./sidebar";
 import {
   api, bookLabel, clamp, connectionLabel, defaultPrefs, fmtWhen, isEditableTarget, loadPrefs,
@@ -104,6 +104,10 @@ export function App() {
   const tocAnim = useAnimatedOpen(tocOpen);
   const appearanceAnim = useAnimatedOpen(appearanceOpen);
   const pairingAnim = useAnimatedOpen(pairingOpen);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const historyAnim = useAnimatedOpen(historyOpen);
+  const statsAnim = useAnimatedOpen(statsOpen);
   const backupsQ = useQuery({ queryKey: ["progress-backups"], queryFn: api.progressBackups, enabled: pairingOpen });
   const findAnim = useAnimatedOpen(findOpen);
   const highlightsAnim = useAnimatedOpen(highlightsOpen);
@@ -123,6 +127,8 @@ export function App() {
   const appearanceDrawerRef = useRef<HTMLElement | null>(null);
   const pairingDrawerRef = useRef<HTMLElement | null>(null);
   const findDrawerRef = useRef<HTMLElement | null>(null);
+  const historyDrawerRef = useRef<HTMLElement | null>(null);
+  const statsDrawerRef = useRef<HTMLElement | null>(null);
   const highlightsDrawerRef = useRef<HTMLElement | null>(null);
   const librarySearchDrawerRef = useRef<HTMLElement | null>(null);
   const appliedHlRef = useRef<Set<string>>(new Set());
@@ -178,7 +184,14 @@ export function App() {
   booksRef.current = books;
   const progress = booksQ.data?.progress?.books || {};
   const bookmarks = bookmarksQ.data?.books || {};
-  const items = useMemo(() => sortBooks(books, progress, search, sort, shelfFilter, bookmarks), [books, progress, search, sort, shelfFilter, bookmarks]);
+  const highlightCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const r of Object.values(highlightsQ.data?.highlights || {})) {
+      if (!r.deleted) counts[r.bookId] = (counts[r.bookId] || 0) + 1;
+    }
+    return counts;
+  }, [highlightsQ.data]);
+  const items = useMemo(() => sortBooks(books, progress, search, sort, shelfFilter, bookmarks, highlightCounts), [books, progress, search, sort, shelfFilter, bookmarks, highlightCounts]);
   const currentRec = current ? progress[current.id] : undefined;
   const pct = pctValue(currentRec);
   const finished = !!current && (currentRec?.percent || 0) >= 0.995;
@@ -725,7 +738,7 @@ export function App() {
   }
 
   function closeDrawers(refocus = true) {
-    setTocOpen(false); setAppearanceOpen(false); setPairingOpen(false); setLibrarySearchOpen(false);
+    setTocOpen(false); setAppearanceOpen(false); setPairingOpen(false); setLibrarySearchOpen(false); setHistoryOpen(false); setStatsOpen(false);
     setPrefs((prev) => (prev.pinnedDrawer === "none" ? prev : { ...prev, pinnedDrawer: "none" as const }));
     if (refocus) lastToggleRef.current?.focus();
   }
@@ -1337,6 +1350,8 @@ export function App() {
             <div className="flex items-center gap-2">
               <button disabled={!current || loadingBook || !("speechSynthesis" in window)} aria-pressed={ttsState !== "off"} aria-label={ttsState === "playing" ? "Pause read-aloud" : ttsState === "paused" ? "Resume read-aloud" : "Listen to this chapter"} title="Read aloud" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95 disabled:opacity-40" onClick={toggleListen}>{ttsState === "playing" ? <PauseIcon size={15} /> : <PlayIcon size={15} />}{ttsState === "playing" ? "Pause" : ttsState === "paused" ? "Resume" : "Listen"}</button>
               <button aria-expanded={tocOpen} aria-controls="contents-drawer" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={(e) => { lastToggleRef.current = e.currentTarget; toggleDrawer("toc"); }}><BookOpenTextIcon size={15} />Contents</button>
+              <button aria-expanded={historyOpen} aria-controls="history-drawer" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={(e) => { lastToggleRef.current = e.currentTarget; const next = !historyOpen; closeDrawers(false); setHistoryOpen(next); }}>History</button>
+              <button aria-expanded={statsOpen} aria-controls="stats-drawer" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={(e) => { lastToggleRef.current = e.currentTarget; const next = !statsOpen; closeDrawers(false); setStatsOpen(next); }}>Stats</button>
               <div className="relative">
                 <button aria-expanded={moreOpen} aria-haspopup="menu" className="flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => setMoreOpen((v) => !v)}><DotsThreeIcon size={16} weight="bold" />More</button>
                 {moreOpen && (
@@ -1435,6 +1450,14 @@ export function App() {
 
             {pairingAnim.mounted && (
               <PairingDrawer animClass={pairingAnim.closing ? "anim-drawer-out" : undefined} pairUrl={pairUrl} appLink={appLink} pairPayload={pairPayload} urls={infoQ.data?.urls || [window.location.origin]} syncStatus={syncStatus} onClose={() => closeDrawers()} onDownloadBackup={() => void downloadBackup()} onRestore={(f) => void restoreBackup(f)} backups={backupsQ.data?.backups || []} onRestoreBackup={(n) => void restoreBackupByName(n)} historyBooks={(booksQ.data?.books || []).map((b) => ({ id: b.id, name: bookLabel(b.name) }))} onHistoryRestored={() => void qc.invalidateQueries({ queryKey: ["books"] })} drawerRef={pairingDrawerRef} />
+            )}
+
+            {historyAnim.mounted && (
+              <HistoryDrawer animClass={historyAnim.closing ? "anim-drawer-out" : undefined} books={books} progress={progress} onOpenBook={(b) => { void openBook(b); setHistoryOpen(false); }} onClose={() => setHistoryOpen(false)} drawerRef={historyDrawerRef} />
+            )}
+
+            {statsAnim.mounted && (
+              <StatsDrawer animClass={statsAnim.closing ? "anim-drawer-out" : undefined} books={books} progress={progress} onClose={() => setStatsOpen(false)} drawerRef={statsDrawerRef} />
             )}
 
             {librarySearchAnim.mounted && (

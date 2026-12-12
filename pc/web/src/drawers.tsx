@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CopyIcon, DownloadSimpleIcon, MagnifyingGlassIcon, PushPinIcon, TrashIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { api, computeWrapped, downloadTextFile, fmtWhen, highlightsToMarkdown, pctLabel, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs, type WrappedStats } from "./main";
+import { api, bookLabel, computeStatsView, computeWrapped, downloadTextFile, fmtWhen, highlightsToMarkdown, pageToken, pctLabel, pctValue, type Book, type ChapterHit, type HighlightRec, type ProgressBackupEntry, type ProgressRec, type ReaderPrefs, type StatsSnapshot, type WrappedStats } from "./main";
 
 export type TocItem = { id: string; href: string; label: string; subitems?: TocItem[] };
 
@@ -553,6 +553,159 @@ export function HighlightsDrawer(p: HighlightsDrawerProps) {
           <button className="flex-1 rounded-full border border-line px-3 py-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => downloadTextFile(`${slug}-highlights.md`, highlightsToMarkdown(recs, bookName), "text/markdown")}>Export .md</button>
         </div>
       )}
+    </aside>
+  );
+}
+
+type HistoryDrawerProps = {
+  books: Book[];
+  progress: Record<string, ProgressRec>;
+  onOpenBook: (book: Book) => void;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+/** Recently-read list (phone Reading History parity, spec #110). */
+export function HistoryDrawer(p: HistoryDrawerProps) {
+  const rows = p.books
+    .map((book) => ({ book, rec: p.progress[book.id] }))
+    .filter((r) => (r.rec?.updatedAt || 0) > 0)
+    .sort((a, b) => (b.rec?.updatedAt || 0) - (a.rec?.updatedAt || 0));
+  const token = pageToken();
+  return (
+    <aside id="history-drawer" ref={p.drawerRef} role="dialog" aria-label="Reading history" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Reading history</div>
+        <button aria-label="Close history" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <div className="relative overflow-auto p-2">
+        {rows.length === 0 && <div className="p-3 text-sm text-muted">No reading history yet — open a book and it will show up here.</div>}
+        {rows.map(({ book, rec }) => (
+          <button key={book.id} onClick={() => p.onOpenBook(book)} className="mb-1 flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-left hover:border-line hover:bg-row-hover">
+            {book.hasCover ? (
+              <img src={`/api/cover?name=${encodeURIComponent(book.name)}${token ? `&token=${encodeURIComponent(token)}` : ""}`} alt="" className="h-14 w-10 shrink-0 rounded-md bg-well object-cover" />
+            ) : (
+              <span className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md bg-well font-serif text-lg text-muted">{bookLabel(book.name).charAt(0)}</span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-serif text-base">{bookLabel(book.name)}</span>
+              <span className="mt-0.5 block font-mono text-label text-muted">
+                {fmtWhen(rec?.updatedAt || 0)}{rec?.chapterIndex != null ? ` · Ch. ${rec.chapterIndex + 1}` : ` · ${pctLabel(rec)}`}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+type StatsDrawerProps = {
+  books: Book[];
+  progress: Record<string, ProgressRec>;
+  onClose: () => void;
+  drawerRef: RefObject<HTMLElement | null>;
+  animClass?: string;
+};
+
+/** Reading Status (phone parity, spec #110): phone-synced snapshot rendered
+ *  with the same formulas as the phone screen, plus PC-derived counts. */
+export function StatsDrawer(p: StatsDrawerProps) {
+  const [snap, setSnap] = useState<StatsSnapshot | null>(null);
+  const [hlCount, setHlCount] = useState(0);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [st, hl] = await Promise.all([api.stats(), api.highlights()]);
+        if (!live) return;
+        setSnap(st.stats || {});
+        setHlCount(Object.values(hl.highlights || {}).filter((r) => !r.deleted).length);
+      } catch { /* stats are best-effort */ }
+    })();
+    return () => { live = false; };
+  }, []);
+  const finished = p.books.filter((b) => pctValue(p.progress[b.id]) >= 100).length;
+  const hasSnap = !!snap && Object.keys(snap).length > 0;
+  const v = hasSnap ? computeStatsView(snap as StatsSnapshot) : null;
+  const dayLabels = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return "SMTWTFS"[d.getDay()];
+  });
+  const maxBar = v ? Math.max(1, ...v.weekBarsMin) : 1;
+  return (
+    <aside id="stats-drawer" ref={p.drawerRef} role="dialog" aria-label="Reading Status" className={`${p.animClass ?? "anim-drawer-in"} absolute inset-y-0 right-0 z-20 flex w-full max-w-[380px] flex-col border-l border-line bg-panel shadow-2xl`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+        <div className="font-serif text-2xl font-semibold">Reading Status</div>
+        <button aria-label="Close stats" title="Close" className="flex items-center justify-center rounded-full border border-line p-2 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => p.onClose()}><XIcon size={14} /></button>
+      </div>
+      <div className="relative overflow-auto p-4">
+        {!hasSnap && (
+          <div className="mb-4 rounded-2xl border border-line bg-well p-3 text-sm leading-snug text-muted">
+            No phone stats synced yet — open ShadowNovels on your phone and sync once, and your streaks, pace and goals will show up here.
+          </div>
+        )}
+        {v && (
+          <>
+            <div className="mb-3 rounded-2xl border border-line bg-well p-4 text-center">
+              <div className="font-serif text-2xl font-semibold">{v.levelTitle}</div>
+              <div className="text-sm text-muted">Level {v.level} Reader</div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-track">
+                <div className="h-full bg-ink" style={{ width: `${Math.round(v.levelProgress * 100)}%` }} />
+              </div>
+              <div className="mt-1.5 font-mono text-label text-muted">{v.progressHours}h read / 5h to next level</div>
+            </div>
+            <div className="mb-3 grid grid-cols-4 gap-2">
+              {[
+                { value: `${v.streak}d`, label: "Streak" },
+                { value: `${v.chapters}`, label: "Chapters" },
+                { value: `${v.totalHours}h`, label: "Reading" },
+                { value: `${v.paceMinutes}m/ch`, label: "Avg Pace" },
+              ].map((c) => (
+                <div key={c.label} className="rounded-2xl border border-line bg-well px-1 py-3 text-center">
+                  <div className="truncate font-serif text-lg font-semibold">{c.value}</div>
+                  <div className="mt-0.5 font-mono text-label uppercase tracking-caption text-muted">{c.label}</div>
+                </div>
+              ))}
+            </div>
+            {[
+              { title: "Daily Reading Goal", now: v.todayMinutes, goal: v.dailyGoalMin },
+              { title: "Weekly Reading Goal", now: v.weekMinutes, goal: v.weeklyGoalMin },
+            ].map((g) => (
+              <div key={g.title} className="mb-3 rounded-2xl border border-line bg-well p-3">
+                <div className="text-sm font-semibold">{g.title}</div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-track">
+                  <div className="h-full bg-ink" style={{ width: `${Math.round(Math.min(1, g.goal > 0 ? g.now / g.goal : 0) * 100)}%` }} />
+                </div>
+                <div className="mt-1 font-mono text-label text-muted">{g.now} / {g.goal} min</div>
+              </div>
+            ))}
+            {v.weekBarsMin.length > 0 && (
+              <div className="mb-3 rounded-2xl border border-line bg-well p-3">
+                <div className="mb-2 text-sm font-semibold">Weekly Activity</div>
+                <div className="flex h-24 items-end gap-1.5">
+                  {v.weekBarsMin.map((mins, i) => (
+                    <div key={i} className="flex-1 rounded-t bg-ink" style={{ height: `${mins > 0 ? Math.max(4, Math.round((mins / maxBar) * 100)) : 4}%` }} />
+                  ))}
+                </div>
+                <div className="mt-1 flex gap-1.5">
+                  {dayLabels.map((d, i) => (
+                    <div key={i} className="flex-1 text-center font-mono text-label text-muted">{d}</div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="text-sm text-muted">
+              Best streak: {v.bestStreak} days · {fmtWhen(snap?.updatedAt || 0)}
+            </div>
+          </>
+        )}
+        <div className="mt-3 text-sm text-soft">
+          Finished {finished} of {p.books.length} · {hlCount} highlights
+        </div>
+      </div>
     </aside>
   );
 }

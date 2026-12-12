@@ -27,6 +27,9 @@ const SHELF_FILTERS: Array<{ id: ShelfFilter; label: string }> = [
   { id: "finished", label: "Finished" },
   { id: "notstarted", label: "Not started" },
   { id: "bookmarked", label: "Bookmarked" },
+  { id: "recentfinished", label: "Recently finished" },
+  { id: "onhold", label: "On hold" },
+  { id: "plan", label: "Plan to read" },
 ];
 
 export type SidebarItem = Book & { rec?: ProgressRec };
@@ -249,7 +252,7 @@ const starred = Boolean(p.bookmarks[b.id]?.bookmarkType);
             <span className="font-mono text-label uppercase tracking-caption text-muted">Sort</span>
             <span className="relative block">
               <select className="h-11 w-full appearance-none rounded-full border border-line bg-well pl-3.5 pr-9 font-serif text-sm text-ink outline-none transition-colors hover:border-soft focus:border-soft" value={p.sort} onChange={(e) => p.onSortChange(e.target.value as SortMode)}>
-                <option value="recent">Recently read</option><option value="title">Title</option><option value="progress">Progress</option>
+                <option value="recent">Recently read</option><option value="title">Title</option><option value="progress">Progress</option><option value="longest">Longest</option><option value="highlighted">Most highlighted</option>
               </select>
               <CaretDownIcon aria-hidden="true" size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted" />
             </span>
