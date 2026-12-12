@@ -2,10 +2,20 @@ package com.lagradost.quicknovel.ui.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.documentfile.provider.DocumentFile
 import com.lagradost.quicknovel.R
+import com.lagradost.quicknovel.shadowsync.FolderWatchWorker
 import com.lagradost.quicknovel.shadowsync.ShadowSync
 import com.lagradost.quicknovel.shadowsync.ShadowSyncWorker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -18,7 +28,8 @@ internal fun LazyListScope.subSettingsSyncItems(
     getString: (String, String) -> String,
     onPreferenceClick: (String) -> Unit,
     onPreferenceChange: (String, Any) -> Unit,
-    bump: () -> Unit
+    bump: () -> Unit,
+    onWatchFolderClick: () -> Unit
 ) {
     item { PreferenceHeader("PC companion") }
 
@@ -119,5 +130,47 @@ internal fun LazyListScope.subSettingsSyncItems(
             iconRes = R.drawable.ic_shadow_mark_24,
             onClick = { onPreferenceClick("shadow_progress_backups") }
         )
+    }
+
+    item { PreferenceHeader("Watch folder") }
+
+    item {
+        val watchUri = getString(FolderWatchWorker.PREF_URI, "")
+        var pending by remember { mutableIntStateOf(0) }
+        LaunchedEffect(watchUri) {
+            pending = if (watchUri.isBlank()) 0 else withContext(Dispatchers.IO) {
+                FolderWatchWorker.pendingImportCount(context)
+            }
+        }
+        val folderName = remember(watchUri) {
+            if (watchUri.isBlank()) null else runCatching {
+                DocumentFile.fromTreeUri(context, Uri.parse(watchUri))?.name
+            }.getOrNull()
+        }
+        ActionPreferenceCard(
+            title = "Watch folder",
+            summary = when {
+                watchUri.isBlank() -> "Not set — EPUBs dropped in a folder import automatically"
+                else -> (folderName ?: "Folder set") +
+                    if (pending > 0) " · $pending importing…" else " · new EPUBs import automatically"
+            },
+            iconRes = R.drawable.ic_shadow_mark_24,
+            onClick = onWatchFolderClick
+        )
+    }
+
+    if (getString(FolderWatchWorker.PREF_URI, "").isNotBlank()) {
+        item {
+            ActionPreferenceCard(
+                title = "Stop watching folder",
+                summary = "Books already imported stay in your library",
+                iconRes = R.drawable.ic_shadow_mark_24,
+                onClick = {
+                    sharedPrefs.edit().remove(FolderWatchWorker.PREF_URI).apply()
+                    FolderWatchWorker.cancel(context)
+                    bump()
+                }
+            )
+        }
     }
 }

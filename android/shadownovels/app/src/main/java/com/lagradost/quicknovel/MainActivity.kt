@@ -452,6 +452,17 @@ class MainActivity : AppCompatActivity(), TabNavigator {
     override fun onCreate(savedInstanceState: Bundle?) {
         val settingsManager = initWindowAndDefaults()
         com.lagradost.quicknovel.shadowsync.ShadowSyncWorker.schedule(this)
+        com.lagradost.quicknovel.shadowsync.FolderWatchWorker.schedule(this)
+        com.lagradost.quicknovel.shadowsync.FolderWatchWorker.enqueueOnce(this)
+        runCatching {
+            val watchPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+            if (watchPrefs.getBoolean(com.lagradost.quicknovel.shadowsync.FolderWatchWorker.PREF_LOST, false)) {
+                watchPrefs.edit()
+                    .putBoolean(com.lagradost.quicknovel.shadowsync.FolderWatchWorker.PREF_LOST, false)
+                    .apply()
+                showToast("Watch folder is no longer available — pick it again in Settings")
+            }
+        }
 
         CommonActivity.loadThemes(this)
         CommonActivity.init(this)
