@@ -649,7 +649,7 @@ export function App() {
       if (++ttsRef.current.errStreak >= 3) {
         stopTts();
         setStatus(`Read-aloud stopped: speech error (${err})`);
-        setTtsNotice(`Read-aloud stopped: speech error (${err}). If this keeps happening, this browser may have no usable voice — on Linux, install voices with sudo pacman -S espeak-ng, then reload this page.`);
+        setTtsNotice(`Read-aloud stopped: speech error (${err}). If this keeps happening, this browser may have no usable voice — on Linux, install espeak-ng + speech-dispatcher (sudo pacman -S espeak-ng speech-dispatcher), restart the browser, then reload.`);
         return;
       }
       advance();
@@ -726,7 +726,7 @@ export function App() {
     const voices = synth?.getVoices() ?? [];
     if (!synth || voices.length === 0) {
       setStatus("Read-aloud: no speech voices available in this browser");
-      setTtsNotice("This browser has no speech voices installed, so Listen can't speak. On Linux: sudo pacman -S espeak-ng, then reload this page. Chrome/Edge on Windows and macOS include voices already.");
+      setTtsNotice("This browser has no speech voices installed, so Listen can't speak. On Linux: sudo pacman -S espeak-ng speech-dispatcher, then restart the browser and reload this page. Chrome/Edge on Windows and macOS include voices already.");
       return;
     }
     if (ttsVoices.length === 0) setTtsVoices(voices);
