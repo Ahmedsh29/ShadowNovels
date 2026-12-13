@@ -36,6 +36,7 @@ import sys
 import tempfile
 import threading
 import time
+import zipfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -361,7 +362,7 @@ def _opds_root_xml(base: str, token_qs: str) -> bytes:
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
-CURRENT_VERSION = "1.0.1"
+CURRENT_VERSION = "1.0.2"
 LATEST_RELEASE_URL = "https://api.github.com/repos/Ahmedsh29/ShadowNovels/releases/latest"
 _update_cache: dict = {"at": 0.0, "data": None}
 
@@ -404,10 +405,117 @@ def _update_check() -> dict:
         data["latest"] = tag or None
         data["newer"] = _is_newer(_version_parts(tag), _version_parts(CURRENT_VERSION))
         data["url"] = rel.get("html_url")
+        asset = _release_pc_asset(rel)
+        data["assetUrl"] = asset["url"] if asset else None
+        data["assetName"] = asset["name"] if asset else None
     except Exception:
         pass
     _update_cache.update({"at": now, "data": data})
     return data
+
+
+def _release_pc_asset(rel: dict) -> dict | None:
+    """The downloadable PC zip asset of a GitHub release, if present."""
+    for asset in rel.get("assets") or []:
+        name = str(asset.get("name") or "")
+        url = asset.get("browser_download_url")
+        if url and name.lower().endswith(".zip"):
+            return {"name": name, "url": url, "size": int(asset.get("size") or 0)}
+    return None
+
+
+_update_lock = threading.Lock()
+
+
+def _restart_self() -> None:
+    """Re-exec this process (same argv) so updated files take effect."""
+    try:
+        os.execv(sys.executable, [sys.executable, *sys.argv], os.environ)
+    except OSError:
+        pass  # manual restart remains; the web UI reports the timeout
+
+
+def _download_to(url: str, dest: Path) -> int:
+    req = urllib.request.Request(url, headers={"User-Agent": "ShadowNovels-PC"})
+    with urllib.request.urlopen(req, timeout=60) as resp, dest.open("wb") as out:
+        shutil.copyfileobj(resp, out, 1024 * 64)
+    return dest.stat().st_size
+
+
+def _zip_rel(name: str) -> str | None:
+    """Path of a release-zip entry relative to the pc/ root, or None for
+    unsafe entries. Release zips nest as <top>/pc/<rel>; flat zips work too."""
+    parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".")]
+    if not parts or any(p == ".." for p in parts):
+        return None
+    if len(parts) >= 2 and parts[0] == "pc":
+        parts = parts[1:]
+    elif len(parts) >= 3 and parts[1] == "pc":
+        parts = parts[2:]
+    return "/".join(parts) or None
+
+
+def _apply_pc_zip(zip_path: Path, pc_root: Path) -> int:
+    """Replace pc_root's files with the zip's, all-or-nothing validated:
+    every entry must resolve inside pc_root before any file is written."""
+    root = pc_root.resolve()
+    with zipfile.ZipFile(zip_path) as zf:
+        planned: list[tuple[zipfile.ZipInfo, Path]] = []
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            rel = _zip_rel(info.filename)
+            if rel is None:
+                raise ValueError(f"bad zip entry: {info.filename}")
+            dest = (root / rel).resolve()
+            if not str(dest).startswith(str(root) + os.sep):
+                raise ValueError(f"zip entry escapes pc root: {info.filename}")
+            planned.append((info, dest))
+        count = 0
+        for info, dest in planned:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(dest.name + ".update-tmp")
+            tmp.write_bytes(zf.read(info))
+            mode = (info.external_attr >> 16) & 0o777
+            if mode:
+                tmp.chmod(mode)
+            elif dest.exists():
+                tmp.chmod(dest.stat().st_mode & 0o777)
+            tmp.replace(dest)
+            count += 1
+    return count
+
+
+def _perform_update() -> dict:
+    """Download the latest release's PC zip, apply it over this folder,
+    and restart. The caller picks the HTTP status out of the result."""
+    if not _update_lock.acquire(blocking=False):
+        return {"ok": False, "error": "update_in_progress", "status": HTTPStatus.CONFLICT}
+    try:
+        _update_cache["data"] = None  # never apply from a stale cached check
+        info = _update_check()
+        if not info.get("newer"):
+            return {"ok": False, "error": "already_up_to_date", "status": HTTPStatus.CONFLICT}
+        asset_url = info.get("assetUrl")
+        if not asset_url:
+            return {"ok": False, "error": "no_pc_asset_in_latest_release", "status": HTTPStatus.BAD_GATEWAY}
+        pc_root = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory(prefix="shadownovels-update-") as td:
+            zip_path = Path(td) / "pc.zip"
+            _download_to(asset_url, zip_path)
+            files = _apply_pc_zip(zip_path, pc_root)
+        # Response goes out first; the timer gives it time to flush.
+        threading.Timer(1.0, _restart_self).start()
+        return {
+            "ok": True,
+            "version": (info.get("latest") or "").removeprefix("v"),
+            "files": files,
+            "status": HTTPStatus.OK,
+        }
+    except Exception as e:  # network, bad zip, fs — all surface the same way
+        return {"ok": False, "error": str(e), "status": HTTPStatus.BAD_GATEWAY}
+    finally:
+        _update_lock.release()
 
 
 EDGE_VOICES = [
@@ -703,6 +811,10 @@ class Handler(BaseHTTPRequestHandler):
         path = posixpath.normpath(unquote(u.path))
         if not self._gate(path):
             return
+        if path == "/api/update-apply":
+            result = _perform_update()
+            status = result.pop("status", HTTPStatus.OK)
+            return self._json(status, result)
         if path == "/api/upload":
             name = (parse_qs(u.query).get("name") or [""])[0]
             try:

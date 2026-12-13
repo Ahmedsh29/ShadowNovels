@@ -99,7 +99,12 @@ export const api = {
   highlights: () => fetchAuth("/api/highlights").then((r) => asJson<HighlightsPayload>(r)),
   stats: () => fetchAuth("/api/stats").then((r) => asJson<{ stats: StatsSnapshot }>(r)),
   ttsStatus: () => fetchAuth("/api/tts/status").then((r) => asJson<{ available: boolean; voices: string[] }>(r)),
-  updateCheck: () => fetchAuth("/api/update-check").then((r) => asJson<{ current: string; latest: string | null; newer: boolean; url: string | null }>(r)),
+  updateCheck: () => fetchAuth("/api/update-check").then((r) => asJson<{ current: string; latest: string | null; newer: boolean; url: string | null; assetUrl?: string | null }>(r)),
+  applyUpdate: () =>
+    fetchAuth("/api/update-apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(async (r) => {
+      if (!r.ok) throw new Error((await r.text()) || r.statusText);
+      return asJson<{ ok: boolean; version?: string; files?: number }>(r);
+    }),
   synthesize: async (text: string, voice: string, ratePct: number): Promise<Blob> => {
     const r = await fetchAuth("/api/tts/synthesize", {
       method: "POST",
