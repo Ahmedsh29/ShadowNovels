@@ -166,6 +166,8 @@ export function App() {
   const [ttsState, setTtsState] = useState<"off" | "playing" | "paused">("off");
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [updateNotice, setUpdateNotice] = useState<{ version: string; url: string } | null>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [edgeAvailable, setEdgeAvailable] = useState(false);
   const [edgeVoices, setEdgeVoices] = useState<string[]>([]);
@@ -198,6 +200,26 @@ export function App() {
     }).catch(() => {});
     return () => { live = false; };
   }, []);
+
+  // In-app PC update: the server downloads the release zip, replaces its
+  // own folder, and re-execs itself. The apply call may be cut off by the
+  // restart; polling /api/info until it answers is the real success signal.
+  async function applyPcUpdate() {
+    if (updateBusy) return;
+    setUpdateBusy(true); setUpdateError(null);
+    setStatus(`Updating ShadowNovels to ${updateNotice?.version ?? ""}…`);
+    try { await api.applyUpdate(); } catch { /* connection drop on restart is expected */ }
+    for (let i = 0; i < 30; i++) {
+      await new Promise((res) => window.setTimeout(res, 1000));
+      try {
+        await api.info();
+        window.location.reload();
+        return;
+      } catch {}
+    }
+    setUpdateBusy(false);
+    setUpdateError("Update files are in place, but the server did not come back. Restart the companion (close and relaunch it), then reload this page.");
+  }
 
   // Neural Edge voices via the PC server (when edge-tts is installed there):
   // preferred default so Listen doesn't sound robotic where available.
@@ -1479,7 +1501,14 @@ export function App() {
             <div className="mx-4 mt-3 flex items-start gap-3 rounded-2xl border border-line bg-well px-4 py-3">
               <div className="min-w-0 flex-1 text-sm leading-snug text-soft">
                 ShadowNovels {updateNotice.version} is available.{" "}
-                <a className="underline underline-offset-4 hover:text-ink" href={updateNotice.url} target="_blank" rel="noreferrer">Download the update</a>
+                {updateBusy ? <span>Updating… the server will restart.</span> : updateError ? <span>{updateError} </span> : null}
+                {!updateBusy && (
+                  <>
+                    <button type="button" className="underline underline-offset-4 hover:text-ink" onClick={() => void applyPcUpdate()}>Update now</button>
+                    {" · "}
+                    <a className="underline underline-offset-4 hover:text-ink" href={updateNotice.url} target="_blank" rel="noreferrer">Release page</a>
+                  </>
+                )}
               </div>
               <button aria-label="Dismiss update notice" title="Dismiss" className="flex shrink-0 items-center justify-center rounded-full border border-line p-1.5 font-serif text-sm transition-transform hover:bg-raised active:scale-95" onClick={() => { try { localStorage.setItem("shadow_update_dismissed", updateNotice.version); } catch {} setUpdateNotice(null); }}><XIcon size={14} /></button>
             </div>
