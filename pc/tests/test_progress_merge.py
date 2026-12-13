@@ -81,6 +81,45 @@ class MergeProgressTest(unittest.TestCase):
         merged = merge_progress(cur, inc)
         self.assertEqual(merged["books"]["shadow-slave"].get("cfi"), "epubcfi(/6/850!/4/2/1:0)")
 
+    def test_worker_push_drops_stale_intra_percent(self):
+        # Phone background worker sends scrollOffset only. Landing on a
+        # chapter-start record (intraPercent=0) must not keep that zero:
+        # the PC prefers intraPercent and would resume at character 0.
+        cur = book(chapterIndex=1500, percent=0.42, chapterHref="Text/ch1500.xhtml",
+                   scrollOffset=0, intraPercent=0.0, device="phone", updatedAt=T)
+        inc = book(chapterIndex=1500, percent=0.42, chapterHref="Text/ch1500.xhtml",
+                   scrollOffset=4500, device="phone", updatedAt=T + 5000)
+        merged = merge_progress(cur, inc)
+        rec = merged["books"]["shadow-slave"]
+        self.assertEqual(rec["scrollOffset"], 4500)
+        self.assertNotIn("intraPercent", rec)
+
+    def test_chapter_change_drops_stale_exact_position(self):
+        # All three exact fields are chapter-scoped: a chapter move drops
+        # the previous chapter's scrollOffset/intraPercent too, not just CFI.
+        cur = book(chapterIndex=424, percent=0.1187, chapterHref="Text/a.xhtml",
+                   cfi="epubcfi(/6/850!/4/2/1:0)", scrollOffset=4000, intraPercent=0.5,
+                   device="pc", updatedAt=T)
+        inc = book(chapterIndex=435, percent=0.1218, chapterHref="Text/b.xhtml",
+                   scrollOffset=100, device="phone", updatedAt=T + 5000)
+        merged = merge_progress(cur, inc)
+        rec = merged["books"]["shadow-slave"]
+        self.assertNotIn("cfi", rec)
+        self.assertNotIn("intraPercent", rec)
+        self.assertEqual(rec["scrollOffset"], 100)
+
+    def test_loser_branch_drops_stale_intra_percent(self):
+        # Stored record wins over an older push; the loser's intraPercent
+        # must not survive paired with the winner's scrollOffset.
+        cur = book(chapterIndex=424, percent=0.1187, chapterHref="Text/a.xhtml",
+                   scrollOffset=4500, device="phone", updatedAt=T + 5000)
+        inc = book(chapterIndex=424, percent=0.1187, chapterHref="Text/a.xhtml",
+                   scrollOffset=0, intraPercent=0.0, device="phone", updatedAt=T)
+        merged = merge_progress(cur, inc)
+        rec = merged["books"]["shadow-slave"]
+        self.assertEqual(rec["scrollOffset"], 4500)
+        self.assertNotIn("intraPercent", rec)
+
     def test_same_device_rewind_wins(self):
         cur = book(chapterIndex=423, percent=0.1184, device="phone", updatedAt=T)
         inc = book(chapterIndex=420, percent=0.1175, device="phone", updatedAt=T + 5_000)

@@ -251,6 +251,30 @@ def merge_bookmarks(current: dict, incoming_books: dict) -> dict:
     return current
 
 
+POSITION_FIELDS = ("cfi", "scrollOffset", "intraPercent")
+
+
+def _drop_stale_position_fields(merged: dict, winner: dict, loser: dict) -> None:
+    """Exact-position fields are only valid as the winning record issued
+    them: intraPercent pairs with its own scrollOffset, and all three are
+    chapter-scoped. A winner that moves chapter, or that carries one of
+    the scroll/intra pair without the other (the phone background worker
+    sends scrollOffset only), must not inherit the loser's stale mate —
+    the PC prefers intraPercent and would resume at the wrong place."""
+    if (
+        winner.get("chapterHref")
+        and loser.get("chapterHref")
+        and winner["chapterHref"] != loser["chapterHref"]
+    ):
+        for f in POSITION_FIELDS:
+            if f not in winner:
+                merged.pop(f, None)
+    elif "intraPercent" not in winner and "scrollOffset" in winner:
+        merged.pop("intraPercent", None)
+    elif "scrollOffset" not in winner and "intraPercent" in winner:
+        merged.pop("scrollOffset", None)
+
+
 def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
     """history_sink(bid, loser_record) is called for each displaced record
     (spec #15): the previous record when an incoming push wins, the incoming
@@ -295,6 +319,7 @@ def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
         ):
             merged = dict(rec)
             merged.update(prev)
+            _drop_stale_position_fields(merged, prev, rec)
             cur_books[bid] = merged
             if history_sink is not None:
                 history_sink(bid, dict(rec))
@@ -302,10 +327,7 @@ def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
         if rec_ts >= prev_ts:
             merged = dict(prev)
             merged.update(rec)  # newer fields win, but keep fields only prev had
-            # A moved chapter invalidates the previous CFI: it points into
-            # the old chapter and would hijack PC restore to the wrong place.
-            if rec.get("chapterHref") and prev.get("chapterHref") and rec["chapterHref"] != prev["chapterHref"]:
-                merged.pop("cfi", None)
+            _drop_stale_position_fields(merged, rec, prev)
             # If device changed, drop stale position fields from the old device.
             new_dev = str(merged.get("device") or "")
             prev_dev = str(prev.get("device") or "")
@@ -322,6 +344,7 @@ def merge_progress(current: dict, incoming: dict, history_sink=None) -> dict:
             # keep prev as winner, but fill any missing fields from rec
             merged = dict(rec)
             merged.update(prev)
+            _drop_stale_position_fields(merged, prev, rec)
             cur_books[bid] = merged
             if history_sink is not None:
                 history_sink(bid, dict(rec))
