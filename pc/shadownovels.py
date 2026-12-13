@@ -362,7 +362,7 @@ def _opds_root_xml(base: str, token_qs: str) -> bytes:
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
-CURRENT_VERSION = "1.0.2"
+CURRENT_VERSION = "1.0.3"
 LATEST_RELEASE_URL = "https://api.github.com/repos/Ahmedsh29/ShadowNovels/releases/latest"
 _update_cache: dict = {"at": 0.0, "data": None}
 
