@@ -362,7 +362,7 @@ def _opds_root_xml(base: str, token_qs: str) -> bytes:
     return ET.tostring(feed, encoding="utf-8", xml_declaration=True)
 
 
-CURRENT_VERSION = "1.0.3"
+CURRENT_VERSION = "1.0.4"
 LATEST_RELEASE_URL = "https://api.github.com/repos/Ahmedsh29/ShadowNovels/releases/latest"
 _update_cache: dict = {"at": 0.0, "data": None}
 
@@ -430,7 +430,7 @@ _update_lock = threading.Lock()
 def _restart_self() -> None:
     """Re-exec this process (same argv) so updated files take effect."""
     try:
-        os.execv(sys.executable, [sys.executable, *sys.argv], os.environ)
+        os.execv(sys.executable, [sys.executable, *sys.argv])
     except OSError:
         pass  # manual restart remains; the web UI reports the timeout
 
