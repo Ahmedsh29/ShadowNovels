@@ -67,6 +67,17 @@ class ApplyPcZipTest(unittest.TestCase):
         self.assertTrue((self.root / "etc/shadownovels-evil").exists())
 
 
+class RestartSelfTest(unittest.TestCase):
+    def test_restart_self_execs_same_argv(self):
+        # Regression: os.execv takes (path, argv) — a 3rd env arg raised
+        # TypeError in the timer thread and the restart never fired.
+        from unittest.mock import patch
+
+        with patch("os.execv") as mock_exec:
+            sn._restart_self()
+        mock_exec.assert_called_once_with(sys.executable, [sys.executable, *sys.argv])
+
+
 class DownloadAndAssetTest(unittest.TestCase):
     def test_download_to_file_url(self):
         src = Path(tempfile.mkdtemp()) / "asset.zip"
