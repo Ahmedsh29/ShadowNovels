@@ -1172,7 +1172,11 @@ export function App() {
     if (!doc?.body || !contents?.cfiFromRange) return false;
     const total = chapterTextLength(doc);
     if (total <= 0) return false;
-    const target = typeof rec.intraPercent === "number"
+    // intraPercent 0 with a positive scrollOffset is a stale field a merge
+    // paired with a newer offset (see syncstore position-field cleanup);
+    // trust the offset, not the zero.
+    const staleIntra = rec.intraPercent === 0 && typeof rec.scrollOffset === "number" && rec.scrollOffset > 0;
+    const target = typeof rec.intraPercent === "number" && !staleIntra
       ? Math.round(rec.intraPercent * total)
       : Math.min(rec.scrollOffset as number, total);
     const hit = textNodeAtChar(doc, Math.min(Math.max(target, 0), total));
